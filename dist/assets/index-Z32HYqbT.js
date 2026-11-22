@@ -1,8 +1,8 @@
 import { a as __toESM, t as __commonJSMin } from "./rolldown-runtime-BjWfMKpL.js";
 import { a as AnimatePresence, i as motion, n as useTransform, o as require_jsx_runtime, r as useScroll, s as require_react, t as useSpring } from "./vendor-framer-Bwb_o64u.js";
 import { a as __vitePreload, n as DeleteObjectCommand, r as S3Client, t as Upload$1 } from "./vendor-aws-DRFtGRor.js";
-import { C as getApp, S as serverTimestamp, T as initializeApp, _ as where, a as sendPasswordResetEmail, b as doc, c as signOut, d as getDocs, f as limit, g as updateDoc, h as setDoc, i as getAuth, l as deleteDoc, m as query, n as GoogleAuthProvider, o as signInWithEmailAndPassword, p as onSnapshot, r as createUserWithEmailAndPassword, s as signInWithPopup, t as getStorage, u as getDoc, v as collection, w as getApps, x as getFirestore, y as collectionGroup } from "./vendor-firebase-DftvSt_m.js";
-import { A as Matrix4, B as SphereGeometry, C as Float32BufferAttribute, D as LineBasicMaterial, E as HemisphereLight, F as PlaneGeometry, G as WireframeGeometry, H as TextureLoader, I as PointLight, L as Raycaster, M as MeshBasicMaterial, N as MeshStandardMaterial, O as LineSegments, P as PerspectiveCamera, R as SRGBColorSpace, S as DirectionalLight, T as Group, U as Vector2, V as SpotLight, W as Vector3, _ as BoxGeometry, a as STLLoader, b as CanvasTexture, c as FBXLoader, d as mergeGeometries, f as mergeVertices, g as Box3, h as AmbientLight, i as PLYLoader, j as Mesh$1, k as MathUtils$1, l as MTLLoader, m as WebGLRenderer, n as DRACOLoader, o as GLTFExporter, p as OrbitControls, r as ColladaLoader, s as GLTFLoader, t as TransformControls, u as OBJLoader, v as BufferAttribute, w as GridHelper, x as Color, y as BufferGeometry, z as Scene$1 } from "./vendor-three-DGjRePX3.js";
+import { A as Group, B as PlaneGeometry, C as Color, D as Float32BufferAttribute, E as DirectionalLight, F as Matrix4, G as SphereGeometry, H as Raycaster, I as Mesh$1, J as Vector2, K as SpotLight, L as MeshBasicMaterial, M as LineBasicMaterial, N as LineSegments, O as FogExp2, P as MathUtils$1, R as MeshStandardMaterial, S as CatmullRomCurve3, T as CylinderGeometry, U as SRGBColorSpace, V as PointLight, W as Scene$1, X as WireframeGeometry, Y as Vector3, _ as Box3, a as GLTFExporter, b as BufferGeometry, c as OBJLoader, d as mergeGeometries, f as mergeVertices, g as AnimationMixer, h as AmbientLight, i as STLLoader, j as HemisphereLight, k as GridHelper, l as DRACOLoader, m as WebGLRenderer, n as ColladaLoader, o as FBXLoader, p as OrbitControls, q as TextureLoader, r as PLYLoader, s as MTLLoader, t as TransformControls, u as GLTFLoader, v as BoxGeometry, w as ConeGeometry, x as CanvasTexture, y as BufferAttribute, z as PerspectiveCamera } from "./vendor-three-CYfpSi7q.js";
+import { C as getApp, S as serverTimestamp, T as initializeApp, _ as where, a as sendPasswordResetEmail, b as doc, c as signOut, d as getDocs, f as limit, g as updateDoc, h as setDoc, i as getAuth, l as deleteDoc, m as query, n as GoogleAuthProvider, o as signInWithEmailAndPassword, p as onSnapshot, r as createUserWithEmailAndPassword, s as signInWithPopup, t as getStorage, u as getDoc, v as collection, w as getApps, x as getFirestore, y as collectionGroup } from "./vendor-firebase-C11LRZNk.js";
 //#region \0vite/modulepreload-polyfill.js
 (function polyfill() {
 	const relList = document.createElement("link").relList;
@@ -13027,16 +13027,22 @@ var navItems = [
 		label: "Home"
 	},
 	{
-		path: "/about",
-		label: "About"
+		path: "/#features",
+		targetId: "features",
+		label: "Features",
+		isSection: true
 	},
 	{
-		path: "/service",
-		label: "Features"
+		path: "/#demo",
+		targetId: "demo",
+		label: "Interactive Demo",
+		isSection: true
 	},
 	{
-		path: "/project",
-		label: "Solutions"
+		path: "/#pricing",
+		targetId: "pricing",
+		label: "Pricing",
+		isSection: true
 	},
 	{
 		path: "/education",
@@ -13048,7 +13054,8 @@ var navItems = [
 		isExternal: true
 	}
 ];
-var NavItem = (0, import_react.memo)(({ path, label, onClick, isExternal }) => {
+var NavItem = (0, import_react.memo)(({ path, targetId, label, isSection, onClick, isExternal }) => {
+	const location = useLocation();
 	if (isExternal) return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("a", {
 		href: path,
 		onClick,
@@ -13056,6 +13063,23 @@ var NavItem = (0, import_react.memo)(({ path, label, onClick, isExternal }) => {
 		"aria-label": label,
 		children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: label })
 	});
+	if (isSection) {
+		const handleSectionClick = (e) => {
+			if (onClick) onClick();
+			if (location.pathname === "/") {
+				e.preventDefault();
+				const el = document.getElementById(targetId);
+				if (el) el.scrollIntoView({ behavior: "smooth" });
+			}
+		};
+		return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("a", {
+			href: path,
+			onClick: handleSectionClick,
+			className: "relative py-1 text-sm font-medium transition-all duration-200 text-zinc-600 hover:text-zinc-950 cursor-pointer",
+			"aria-label": label,
+			children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: label })
+		});
+	}
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(NavLink, {
 		to: path,
 		onClick,
@@ -13081,7 +13105,7 @@ function Header() {
 	const handleGetStarted = (e) => {
 		if (location.pathname === "/") {
 			e.preventDefault();
-			const el = document.getElementById("subscription-heading");
+			const el = document.getElementById("pricing") || document.getElementById("subscription-heading");
 			if (el) el.scrollIntoView({ behavior: "smooth" });
 		}
 	};
@@ -13135,11 +13159,13 @@ function Header() {
 					exit: "exit",
 					className: "hidden items-center tracking-wide gap-7 lg:flex",
 					"aria-label": "Main navigation",
-					children: [navItems.map(({ path, label, isExternal }) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(motion.div, {
+					children: [navItems.map(({ path, targetId, label, isSection, isExternal }) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(motion.div, {
 						variants: itemVariants,
 						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(NavItem, {
 							path,
+							targetId,
 							label,
+							isSection,
 							isExternal
 						})
 					}, path)), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(motion.div, {
@@ -13150,7 +13176,7 @@ function Header() {
 							className: "flex items-center gap-1.5 text-xs font-semibold text-zinc-700 hover:text-blue-600 transition-colors px-3 py-2 rounded-xl hover:bg-zinc-100",
 							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(User, { className: "h-3.5 w-3.5 text-zinc-500" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Sign In" })]
 						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("a", {
-							href: "#subscription-heading",
+							href: "#pricing",
 							onClick: handleGetStarted,
 							className: "group relative flex items-center gap-1.5 text-xs font-semibold text-white bg-zinc-900 hover:bg-zinc-950 border border-zinc-800 hover:border-zinc-900 px-3.5 py-1.5 rounded-xl shadow-xs hover:shadow-md active:scale-95 transition-all duration-200 cursor-pointer",
 							title: "View Studio Plans & Claim Credits",
@@ -13161,7 +13187,7 @@ function Header() {
 				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 					className: "flex items-center gap-2 lg:hidden",
 					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("a", {
-						href: "#subscription-heading",
+						href: "#pricing",
 						onClick: handleGetStarted,
 						className: "flex items-center gap-1 text-[11px] font-semibold text-white bg-zinc-900 border border-zinc-800 px-3 py-1.5 rounded-lg shadow-xs cursor-pointer",
 						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Get Started" })
@@ -13180,12 +13206,14 @@ function Header() {
 			exit: "exit",
 			className: "absolute z-50 top-full left-0 w-full shadow-2xl py-6 bg-white/98 backdrop-blur-2xl border-b border-zinc-200 lg:hidden flex flex-col items-center gap-4 px-6",
 			"aria-label": "Mobile navigation",
-			children: [navItems.map(({ path, label, isExternal }) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(motion.div, {
+			children: [navItems.map(({ path, targetId, label, isSection, isExternal }) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(motion.div, {
 				variants: itemVariants,
 				className: "w-full text-center",
 				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(NavItem, {
 					path,
+					targetId,
 					label,
+					isSection,
 					isExternal,
 					onClick: () => setOpen(false)
 				})
@@ -13197,7 +13225,7 @@ function Header() {
 					className: "w-full text-center py-2.5 px-4 rounded-xl border border-zinc-200 bg-zinc-50 text-xs font-semibold text-zinc-800 hover:text-blue-600 hover:bg-zinc-100 flex items-center justify-center gap-2 transition",
 					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(User, { className: "h-4 w-4 text-zinc-500" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Sign In to Studio Portal" })]
 				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("a", {
-					href: "#subscription-heading",
+					href: "#pricing",
 					onClick: (e) => {
 						setOpen(false);
 						handleGetStarted(e);
@@ -14533,6 +14561,542 @@ function AuthLayout() {
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(import_jsx_runtime.Fragment, { children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Outlet, {}) });
 }
 //#endregion
+//#region src/components/Home/Interactive3dTeaser.jsx
+/**
+* Interactive3dTeaser
+* High-performance real-time 3D architectural viewer with:
+* 1. Modern multi-tier architectural pavilion with cantilevered slabs & glass curtain walls
+* 2. Professional business person walking forward through the architectural space with authentic mocap walk cycle
+* 3. Commercial quadcopter drone flying gracefully in clear airspace high above & around the pavilion (zero clipping, no blue cone)
+* 4. Luxury PBR sports car parked on the arrival driveway
+* 5. Interactive Camera Switcher (Orbit 360°, Drone Flight POV, Person Walk POV)
+* 6. Optimized for instant load times and locked 60 FPS performance
+*/
+function Interactive3dTeaser({ height = "440px", className = "" }) {
+	const containerRef = (0, import_react.useRef)(null);
+	const canvasRef = (0, import_react.useRef)(null);
+	const stateRef = (0, import_react.useRef)({
+		scene: null,
+		camera: null,
+		renderer: null,
+		controls: null,
+		animId: null,
+		cameraMode: "orbit"
+	});
+	const [isWireframe, setIsWireframe] = (0, import_react.useState)(false);
+	const [autoRotate, setAutoRotate] = (0, import_react.useState)(true);
+	const [hasInteracted, setHasInteracted] = (0, import_react.useState)(false);
+	const [cameraMode, setCameraMode] = (0, import_react.useState)("orbit");
+	(0, import_react.useEffect)(() => {
+		const container = containerRef.current;
+		if (!container) return;
+		const width = container.clientWidth || 800;
+		const heightPx = container.clientHeight || 440;
+		const scene = new Scene$1();
+		scene.background = new Color("#F8FAFC");
+		scene.fog = new FogExp2("#F8FAFC", .012);
+		stateRef.current.scene = scene;
+		const camera = new PerspectiveCamera(42, width / heightPx, .1, 1e3);
+		camera.position.set(19, 14, 23);
+		stateRef.current.camera = camera;
+		const renderer = new WebGLRenderer({
+			canvas: canvasRef.current,
+			antialias: true,
+			alpha: false,
+			powerPreference: "high-performance"
+		});
+		renderer.setSize(width, heightPx);
+		renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+		renderer.shadowMap.enabled = true;
+		renderer.shadowMap.type = 2;
+		renderer.toneMapping = 4;
+		renderer.toneMappingExposure = 1.15;
+		stateRef.current.renderer = renderer;
+		const controls = new OrbitControls(camera, renderer.domElement);
+		controls.enableDamping = true;
+		controls.dampingFactor = .05;
+		controls.maxPolarAngle = Math.PI / 2 - .04;
+		controls.minDistance = 6;
+		controls.maxDistance = 55;
+		controls.target.set(0, 3.5, 0);
+		controls.autoRotate = autoRotate;
+		controls.autoRotateSpeed = 1.1;
+		stateRef.current.controls = controls;
+		controls.addEventListener("start", () => setHasInteracted(true));
+		const ambientLight = new AmbientLight("#FFFFFF", 1);
+		scene.add(ambientLight);
+		const sunLight = new DirectionalLight("#FFFBEB", 1.8);
+		sunLight.position.set(24, 32, 20);
+		sunLight.castShadow = true;
+		sunLight.shadow.mapSize.width = 1024;
+		sunLight.shadow.mapSize.height = 1024;
+		sunLight.shadow.camera.near = 10;
+		sunLight.shadow.camera.far = 70;
+		sunLight.shadow.camera.left = -20;
+		sunLight.shadow.camera.right = 20;
+		sunLight.shadow.camera.top = 20;
+		sunLight.shadow.camera.bottom = -20;
+		sunLight.shadow.bias = -5e-4;
+		scene.add(sunLight);
+		const fillLight = new DirectionalLight("#93C5FD", .6);
+		fillLight.position.set(-18, 16, -14);
+		scene.add(fillLight);
+		const interiorAccentLight = new PointLight("#FDE68A", 1.8, 18);
+		interiorAccentLight.position.set(0, 3.2, 0);
+		scene.add(interiorAccentLight);
+		const ground = new Mesh$1(new PlaneGeometry(140, 140), new MeshStandardMaterial({
+			color: "#F1F5F9",
+			roughness: .9,
+			metalness: .05
+		}));
+		ground.rotation.x = -Math.PI / 2;
+		ground.position.y = 0;
+		ground.receiveShadow = true;
+		scene.add(ground);
+		const gridHelper = new GridHelper(70, 35, "#94A3B8", "#E2E8F0");
+		gridHelper.position.y = .01;
+		scene.add(gridHelper);
+		const buildingGroup = new Group();
+		scene.add(buildingGroup);
+		const concreteMat = new MeshStandardMaterial({
+			color: "#E2E8F0",
+			roughness: .55,
+			metalness: .1
+		});
+		const darkSteelMat = new MeshStandardMaterial({
+			color: "#1E293B",
+			roughness: .35,
+			metalness: .75
+		});
+		const timberMat = new MeshStandardMaterial({
+			color: "#D97706",
+			roughness: .7,
+			metalness: .05
+		});
+		const glassMat = new MeshStandardMaterial({
+			color: "#BAE6FD",
+			transparent: true,
+			opacity: .32,
+			roughness: .08,
+			metalness: .1
+		});
+		const coreLightMat = new MeshBasicMaterial({ color: "#FEF08A" });
+		const podium = new Mesh$1(new BoxGeometry(16, .4, 14), concreteMat);
+		podium.position.y = .2;
+		podium.receiveShadow = true;
+		podium.castShadow = true;
+		buildingGroup.add(podium);
+		const l1Glass = new Mesh$1(new BoxGeometry(13, 3.2, 11), glassMat);
+		l1Glass.position.y = 2;
+		buildingGroup.add(l1Glass);
+		[
+			[-6.5, -5.5],
+			[6.5, -5.5],
+			[-6.5, 5.5],
+			[6.5, 5.5],
+			[0, -5.5],
+			[0, 5.5]
+		].forEach(([x, z]) => {
+			const col = new Mesh$1(new CylinderGeometry(.18, .18, 3.2, 16), darkSteelMat);
+			col.position.set(x, 2, z);
+			col.castShadow = true;
+			buildingGroup.add(col);
+		});
+		const core = new Mesh$1(new BoxGeometry(4.5, 7.5, 4.5), timberMat);
+		core.position.set(-1, 4.15, -.5);
+		core.castShadow = true;
+		core.receiveShadow = true;
+		buildingGroup.add(core);
+		const ribbon = new Mesh$1(new BoxGeometry(4.6, .25, 4.6), coreLightMat);
+		ribbon.position.set(-1, 3.6, -.5);
+		buildingGroup.add(ribbon);
+		const l2Slab = new Mesh$1(new BoxGeometry(17, .4, 13), concreteMat);
+		l2Slab.position.set(.8, 3.8, 0);
+		l2Slab.castShadow = true;
+		l2Slab.receiveShadow = true;
+		buildingGroup.add(l2Slab);
+		const l2Glass = new Mesh$1(new BoxGeometry(11, 3.4, 9.5), glassMat);
+		l2Glass.position.set(1.5, 5.7, 0);
+		buildingGroup.add(l2Glass);
+		const roof = new Mesh$1(new BoxGeometry(18.5, .35, 14.5), darkSteelMat);
+		roof.position.set(1.5, 7.6, 0);
+		roof.castShadow = true;
+		buildingGroup.add(roof);
+		for (let l = 0; l < 6; l++) {
+			const louver = new Mesh$1(new BoxGeometry(.1, .15, 9.2), darkSteelMat);
+			louver.position.set(7.1, 4.5 + l * .5, 0);
+			buildingGroup.add(louver);
+		}
+		const railing = new Mesh$1(new BoxGeometry(5, .9, .08), glassMat);
+		railing.position.set(-5.5, 4.45, 6.2);
+		buildingGroup.add(railing);
+		const pool = new Mesh$1(new BoxGeometry(7, .1, 10), new MeshStandardMaterial({
+			color: "#38BDF8",
+			roughness: .1,
+			metalness: .9
+		}));
+		pool.position.set(6.5, .05, 5.5);
+		scene.add(pool);
+		[
+			[
+				-10,
+				0,
+				7
+			],
+			[
+				-12,
+				0,
+				4
+			],
+			[
+				11,
+				0,
+				-8
+			],
+			[
+				13,
+				0,
+				-5
+			]
+		].forEach(([x, y, z]) => {
+			const trunk = new Mesh$1(new CylinderGeometry(.12, .15, 1.2, 8), new MeshStandardMaterial({ color: "#78350F" }));
+			trunk.position.set(x, .6, z);
+			scene.add(trunk);
+			const foliage = new Mesh$1(new ConeGeometry(1.1, 2.4, 8), new MeshStandardMaterial({
+				color: "#15803D",
+				roughness: .8
+			}));
+			foliage.position.set(x, 2.2, z);
+			foliage.castShadow = true;
+			scene.add(foliage);
+		});
+		const dracoLoader = new DRACOLoader();
+		dracoLoader.setDecoderPath("/draco/");
+		const gltfLoader = new GLTFLoader();
+		gltfLoader.setDRACOLoader(dracoLoader);
+		const personGroup = new Group();
+		scene.add(personGroup);
+		let personMixer = null;
+		gltfLoader.load("/business_man.glb", (gltf) => {
+			const businessmanModel = gltf.scene;
+			businessmanModel.traverse((child) => {
+				if (child.isMesh) {
+					child.castShadow = true;
+					child.receiveShadow = true;
+				}
+			});
+			businessmanModel.rotation.y = Math.PI;
+			businessmanModel.scale.set(.95, .95, .95);
+			personGroup.add(businessmanModel);
+			if (gltf.animations && gltf.animations.length > 0) {
+				personMixer = new AnimationMixer(businessmanModel);
+				const walkClip = gltf.animations.find((a) => a.name.toLowerCase().includes("walk")) || gltf.animations[0];
+				if (walkClip) {
+					const action = personMixer.clipAction(walkClip);
+					action.setEffectiveTimeScale(1);
+					action.play();
+				}
+			}
+		}, void 0, (err) => console.warn("Professional character load notice:", err));
+		const walkPath = new CatmullRomCurve3([
+			new Vector3(-5.2, .4, 3.8),
+			new Vector3(-1, .4, 3.2),
+			new Vector3(3, .4, 2.2),
+			new Vector3(5.2, .4, -.5),
+			new Vector3(3.5, .4, -3.5),
+			new Vector3(-1.5, .4, -4),
+			new Vector3(-5, .4, -2.5),
+			new Vector3(-6, .4, 1)
+		], true);
+		const droneGroup = new Group();
+		scene.add(droneGroup);
+		let droneMixer = null;
+		let droneModelRef = null;
+		gltfLoader.load("/Drone.glb", (gltf) => {
+			const droneModel = gltf.scene;
+			droneModelRef = droneModel;
+			droneModel.traverse((child) => {
+				if (child.isMesh) child.castShadow = true;
+			});
+			const box = new Box3().setFromObject(droneModel);
+			const center = new Vector3();
+			box.getCenter(center);
+			droneModel.position.sub(center);
+			const size = new Vector3();
+			box.getSize(size);
+			const scale = 1.25 / Math.max(size.x, size.y, size.z);
+			droneModel.scale.set(scale, scale, scale);
+			droneGroup.add(droneModel);
+			if (gltf.animations && gltf.animations.length > 0) {
+				droneMixer = new AnimationMixer(droneModel);
+				gltf.animations.forEach((clip) => {
+					droneMixer.clipAction(clip).play();
+				});
+			}
+		}, void 0, (err) => console.warn("Drone model load notice:", err));
+		const droneStrobe = new PointLight("#38BDF8", 1.8, 8);
+		droneStrobe.position.set(0, -.15, 0);
+		droneGroup.add(droneStrobe);
+		const droneFlightPath = new CatmullRomCurve3([
+			new Vector3(13, 10.2, 11.5),
+			new Vector3(0, 11, 14),
+			new Vector3(-12.5, 10.5, 11),
+			new Vector3(-14.5, 10.8, -1),
+			new Vector3(-12, 11.2, -12.5),
+			new Vector3(1, 11.5, -14),
+			new Vector3(13.5, 10.8, -11),
+			new Vector3(15, 10.2, .5)
+		], true);
+		const carGroup = new Group();
+		buildingGroup.add(carGroup);
+		gltfLoader.load("/ferrari.glb", (gltf) => {
+			const carModel = gltf.scene;
+			carModel.traverse((child) => {
+				if (child.isMesh) {
+					child.castShadow = true;
+					child.receiveShadow = true;
+				}
+			});
+			const carBox = new Box3().setFromObject(carModel);
+			const carCenter = new Vector3();
+			carBox.getCenter(carCenter);
+			carModel.position.sub(carCenter);
+			const carSize = new Vector3();
+			carBox.getSize(carSize);
+			const carScale = 4.4 / Math.max(carSize.x, carSize.z);
+			carModel.scale.set(carScale, carScale, carScale);
+			carModel.position.y += carSize.y * carScale / 2;
+			carGroup.add(carModel);
+			carGroup.position.set(10.5, 0, 7);
+			carGroup.rotation.y = -Math.PI / 4.5;
+		}, void 0, (err) => console.warn("Car model load notice:", err));
+		let lastTime = performance.now();
+		let personProgress = 0;
+		let droneProgress = 0;
+		const animate = () => {
+			const now = performance.now();
+			const delta = Math.min((now - lastTime) / 1e3, .1);
+			lastTime = now;
+			const time = now * .001;
+			if (personMixer) personMixer.update(delta);
+			personProgress = (personProgress + delta * .026) % 1;
+			const personPos = walkPath.getPointAt(personProgress);
+			const personTangent = walkPath.getTangentAt(personProgress).normalize();
+			personGroup.position.set(personPos.x, personPos.y, personPos.z);
+			const personLookTarget = personPos.clone().add(personTangent);
+			personGroup.lookAt(personLookTarget);
+			if (droneMixer) droneMixer.update(delta);
+			if (droneModelRef) droneModelRef.traverse((child) => {
+				const name = child.name.toLowerCase();
+				if (name.includes("prop") || name.includes("rotor") || name.includes("fan") || name.includes("blade")) child.rotation.y += .8;
+			});
+			droneProgress = (droneProgress + delta * .035) % 1;
+			const dronePos = droneFlightPath.getPointAt(droneProgress);
+			const droneTangent = droneFlightPath.getTangentAt(droneProgress).normalize();
+			dronePos.y += Math.sin(time * 3) * .12;
+			droneGroup.position.copy(dronePos);
+			const droneLookTarget = dronePos.clone().add(droneTangent);
+			droneGroup.lookAt(droneLookTarget);
+			droneGroup.rotation.z = -droneTangent.x * .35;
+			droneGroup.rotation.x += Math.sin(time * 2.5) * .03;
+			droneStrobe.intensity = 1.4 + Math.sin(time * 8) * .8;
+			const mode = stateRef.current.cameraMode;
+			if (mode === "drone") {
+				const fwd = droneTangent.clone().normalize();
+				const camTargetPos = dronePos.clone().sub(fwd.clone().multiplyScalar(4.2)).add(new Vector3(0, 1.8, 0));
+				camera.position.lerp(camTargetPos, .08);
+				const camLookTarget = dronePos.clone().add(fwd.clone().multiplyScalar(6)).sub(new Vector3(0, 1.5, 0));
+				camera.lookAt(camLookTarget);
+				controls.enabled = false;
+			} else if (mode === "person") {
+				const fwd = personTangent.clone().normalize();
+				const camTargetPos = personGroup.position.clone().sub(fwd.clone().multiplyScalar(3.5)).add(new Vector3(0, 2, 0));
+				camera.position.lerp(camTargetPos, .08);
+				const camLookTarget = personGroup.position.clone().add(fwd.clone().multiplyScalar(4)).add(new Vector3(0, 1.4, 0));
+				camera.lookAt(camLookTarget);
+				controls.enabled = false;
+			} else {
+				controls.enabled = true;
+				controls.update();
+			}
+			renderer.render(scene, camera);
+			stateRef.current.animId = requestAnimationFrame(animate);
+		};
+		animate();
+		const handleResize = () => {
+			if (!container) return;
+			const w = container.clientWidth;
+			const h = container.clientHeight;
+			camera.aspect = w / h;
+			camera.updateProjectionMatrix();
+			renderer.setSize(w, h);
+		};
+		const resizeObserver = new ResizeObserver(handleResize);
+		resizeObserver.observe(container);
+		return () => {
+			resizeObserver.disconnect();
+			if (stateRef.current.animId) cancelAnimationFrame(stateRef.current.animId);
+			controls.dispose();
+			renderer.dispose();
+			dracoLoader.dispose();
+		};
+	}, []);
+	const toggleWireframe = () => {
+		const nextVal = !isWireframe;
+		setIsWireframe(nextVal);
+		if (stateRef.current.scene) {
+			stateRef.current.scene.traverse((obj) => {
+				if (obj.isMesh && obj.material) if (Array.isArray(obj.material)) obj.material.forEach((m) => m.wireframe = nextVal);
+				else obj.material.wireframe = nextVal;
+			});
+			stateRef.current.scene.background = new Color(nextVal ? "#0F172A" : "#F8FAFC");
+		}
+	};
+	const toggleAutoRotate = () => {
+		const nextVal = !autoRotate;
+		setAutoRotate(nextVal);
+		if (stateRef.current.controls) stateRef.current.controls.autoRotate = nextVal;
+	};
+	const setMode = (mode) => {
+		setCameraMode(mode);
+		stateRef.current.cameraMode = mode;
+		if (mode === "orbit" && stateRef.current.camera && stateRef.current.controls) {
+			stateRef.current.camera.position.set(19, 14, 23);
+			stateRef.current.controls.target.set(0, 3.5, 0);
+			stateRef.current.controls.update();
+		}
+	};
+	const resetCamera = () => {
+		setMode("orbit");
+		if (stateRef.current.camera && stateRef.current.controls) {
+			stateRef.current.camera.position.set(19, 14, 23);
+			stateRef.current.controls.target.set(0, 3.5, 0);
+			stateRef.current.controls.update();
+		}
+	};
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+		ref: containerRef,
+		className: `relative w-full overflow-hidden rounded-2xl border border-zinc-200/90 bg-[#F8FAFC] shadow-inner select-none ${className}`,
+		style: { height },
+		children: [
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("canvas", {
+				ref: canvasRef,
+				className: "w-full h-full block cursor-grab active:cursor-grabbing"
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "absolute top-3 left-3 right-3 flex items-center justify-between pointer-events-none z-10 gap-2",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/90 backdrop-blur-md border border-zinc-200/90 shadow-2xs pointer-events-auto",
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "w-2 h-2 rounded-full bg-emerald-500 animate-pulse" }),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: "text-[11px] font-bold font-mono text-zinc-800",
+							children: "Live WebGL 3D Engine"
+						}),
+						cameraMode === "drone" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+							className: "hidden sm:inline-flex items-center gap-1 text-[10px] text-cyan-700 bg-cyan-50 font-mono font-bold px-1.5 py-0.5 rounded border border-cyan-200",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Radio, { className: "h-3 w-3 animate-pulse text-cyan-600" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Drone Cam POV" })]
+						}),
+						cameraMode === "person" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+							className: "hidden sm:inline-flex items-center gap-1 text-[10px] text-blue-700 bg-blue-50 font-mono font-bold px-1.5 py-0.5 rounded border border-blue-200",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(User, { className: "h-3 w-3 text-blue-600" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Person Walk POV" })]
+						}),
+						cameraMode === "orbit" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: "hidden sm:inline-block text-[10px] text-zinc-400 font-mono",
+							children: "• 60 FPS"
+						})
+					]
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "flex items-center gap-1.5 p-1 rounded-xl bg-white/90 backdrop-blur-md border border-zinc-200/90 shadow-2xs pointer-events-auto",
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "flex items-center bg-zinc-100 p-0.5 rounded-lg border border-zinc-200/70 text-[11px] font-semibold",
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+									type: "button",
+									onClick: () => setMode("orbit"),
+									className: `px-2 py-1 rounded-md transition cursor-pointer flex items-center gap-1 ${cameraMode === "orbit" ? "bg-white text-zinc-950 shadow-2xs font-bold" : "text-zinc-600 hover:text-zinc-950"}`,
+									title: "Free 360° Orbit Camera",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Compass, { className: "h-3.5 w-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										className: "hidden md:inline",
+										children: "Orbit 360°"
+									})]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+									type: "button",
+									onClick: () => setMode("drone"),
+									className: `px-2 py-1 rounded-md transition cursor-pointer flex items-center gap-1 ${cameraMode === "drone" ? "bg-cyan-600 text-white shadow-2xs font-bold" : "text-zinc-600 hover:text-cyan-700"}`,
+									title: "Follow Drone Aerial POV",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Radio, { className: "h-3.5 w-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										className: "hidden md:inline",
+										children: "Drone POV"
+									})]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+									type: "button",
+									onClick: () => setMode("person"),
+									className: `px-2 py-1 rounded-md transition cursor-pointer flex items-center gap-1 ${cameraMode === "person" ? "bg-blue-600 text-white shadow-2xs font-bold" : "text-zinc-600 hover:text-blue-700"}`,
+									title: "Follow Walking Professional Person POV",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(User, { className: "h-3.5 w-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										className: "hidden md:inline",
+										children: "Person POV"
+									})]
+								})
+							]
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "h-4 w-px bg-zinc-200 hidden sm:block" }),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+							type: "button",
+							onClick: toggleWireframe,
+							className: `px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer ${isWireframe ? "bg-blue-600 text-white shadow-xs" : "text-zinc-700 hover:text-zinc-950 hover:bg-zinc-100"}`,
+							title: "Toggle CAD Blueprint Wireframe",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Layers, { className: "h-3.5 w-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+								className: "hidden sm:inline",
+								children: isWireframe ? "CAD Wireframe" : "Shaded PBR"
+							})]
+						}),
+						cameraMode === "orbit" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+							type: "button",
+							onClick: toggleAutoRotate,
+							className: `p-1.5 rounded-lg text-xs transition cursor-pointer ${autoRotate ? "bg-zinc-100 text-blue-600 font-bold" : "text-zinc-500 hover:text-zinc-900"}`,
+							title: autoRotate ? "Pause Auto-Orbit" : "Resume Auto-Orbit",
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Compass, { className: "h-4 w-4" })
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+							type: "button",
+							onClick: resetCamera,
+							className: "p-1.5 rounded-lg text-xs text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 transition cursor-pointer",
+							title: "Reset Camera View",
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(RotateCcw, { className: "h-4 w-4" })
+						})
+					]
+				})]
+			}),
+			!hasInteracted && cameraMode === "orbit" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+				className: "absolute bottom-4 left-1/2 -translate-x-1/2 pointer-events-none z-10 animate-bounce",
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-zinc-900/85 backdrop-blur-md text-white text-[11px] font-medium shadow-lg",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Sparkles, { className: "h-3.5 w-3.5 text-blue-400" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Click & Drag to Orbit 360° • Switch to Drone or Person POV above" })]
+				})
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "absolute bottom-3 right-3 pointer-events-none z-10 hidden sm:flex items-center gap-2.5 text-[10px] font-mono text-zinc-600 bg-white/85 backdrop-blur-xs px-3 py-1.5 rounded-xl border border-zinc-200/80 shadow-2xs",
+				children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "flex items-center gap-1 text-blue-600 font-bold",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleCheck, { className: "h-3.5 w-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Interactive Spatial Walkthrough" })]
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: "text-zinc-300",
+						children: "•"
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "1:1 Scale CAD / BIM" })
+				]
+			})
+		]
+	});
+}
+//#endregion
 //#region src/features/Home/Hero.jsx
 function Hero$1() {
 	const containerRef = (0, import_react.useRef)(null);
@@ -14721,19 +15285,35 @@ function Hero$1() {
 								1
 							]
 						},
-						className: "mt-7 sm:mt-8 flex flex-wrap items-center justify-center gap-3.5 w-full sm:w-auto",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Link$1, {
-							to: "/register?tier=Standard&currency=INR&billing=monthly",
-							className: "group relative w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm tracking-wide shadow-md shadow-blue-600/20 active:scale-[0.98] transition-all duration-200 cursor-pointer",
-							children: [
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Sparkles, { className: "h-4 w-4 text-blue-200 group-hover:rotate-12 transition-transform" }),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Claim 1,500 Free Credits" }),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ArrowRight, { className: "h-4 w-4 group-hover:translate-x-1 transition-transform" })
-							]
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("a", {
-							href: "#subscription-heading",
-							className: "w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-white hover:bg-zinc-50 text-zinc-800 border border-zinc-200 hover:border-zinc-300 font-semibold text-sm shadow-2xs transition-all duration-200 active:scale-[0.98] cursor-pointer",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "View Pricing" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChevronRight, { className: "h-4 w-4 text-zinc-500" })]
+						className: "mt-7 sm:mt-8 flex flex-col items-center w-full sm:w-auto",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "flex flex-wrap items-center justify-center gap-3.5 w-full sm:w-auto",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Link$1, {
+								to: "/register?tier=Standard&currency=INR&billing=monthly",
+								className: "group relative w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm tracking-wide shadow-md shadow-blue-600/20 active:scale-[0.98] transition-all duration-200 cursor-pointer",
+								children: [
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Sparkles, { className: "h-4 w-4 text-blue-200 group-hover:rotate-12 transition-transform" }),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Claim 1,500 Free Credits" }),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ArrowRight, { className: "h-4 w-4 group-hover:translate-x-1 transition-transform" })
+								]
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("a", {
+								href: "#pricing",
+								onClick: (e) => {
+									e.preventDefault();
+									document.getElementById("pricing")?.scrollIntoView({ behavior: "smooth" });
+								},
+								className: "w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-white hover:bg-zinc-50 text-zinc-800 border border-zinc-200 hover:border-zinc-300 font-semibold text-sm shadow-2xs transition-all duration-200 active:scale-[0.98] cursor-pointer",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "View Pricing" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChevronRight, { className: "h-4 w-4 text-zinc-500" })]
+							})]
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+							className: "mt-3.5 px-3 py-1.5 rounded-xl bg-blue-50/70 border border-blue-200/60 max-w-lg text-center",
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+								className: "text-[11px] sm:text-xs text-zinc-600 font-medium leading-relaxed",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "font-bold text-zinc-900",
+									children: "1,500 Credits ="
+								}), " Use your Credits to unlock subscription plans, access premium features, and purchase eligible services across Invien."]
+							})
 						})]
 					})
 				]
@@ -14766,91 +15346,99 @@ function Hero$1() {
 				className: "relative mt-5 sm:mt-6 w-full max-w-6xl mx-auto z-10",
 				children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 					className: "rounded-3xl bg-white/95 border border-zinc-200/90 shadow-[0_24px_60px_-15px_rgba(0,0,0,0.06)] backdrop-blur-xl p-3.5 sm:p-5 pt-3 sm:pt-3.5 overflow-hidden",
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "flex items-center justify-between pb-3 border-b border-zinc-100 text-xs",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "flex items-center gap-2",
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "flex items-center justify-between pb-3 border-b border-zinc-100 text-xs",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "flex items-center gap-2",
+								children: [
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "w-2.5 h-2.5 rounded-full bg-zinc-300" }),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "w-2.5 h-2.5 rounded-full bg-zinc-300" }),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "w-2.5 h-2.5 rounded-full bg-zinc-300" }),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										className: "ml-2 text-[11px] font-mono text-zinc-400 hidden sm:inline",
+										children: "invien.prancevia.com / centralized-platform"
+									})
+								]
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "flex items-center gap-2 text-[11px] font-mono text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2.5 py-0.5 rounded-full font-semibold",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Unified Studio Workspace" })]
+							})]
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+							id: "demo",
+							className: "mt-4 mb-4 scroll-mt-24",
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Interactive3dTeaser, { height: "440px" })
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "grid grid-cols-1 md:grid-cols-3 gap-3.5 pt-3.5 sm:pt-4 text-left",
 							children: [
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "w-2.5 h-2.5 rounded-full bg-zinc-300" }),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "w-2.5 h-2.5 rounded-full bg-zinc-300" }),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "w-2.5 h-2.5 rounded-full bg-zinc-300" }),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-									className: "ml-2 text-[11px] font-mono text-zinc-400 hidden sm:inline",
-									children: "invien.prancevia.com / centralized-platform"
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "p-3.5 sm:p-4 rounded-2xl bg-zinc-50/80 hover:bg-white border border-zinc-200/70 hover:border-blue-300 shadow-2xs hover:shadow-md hover:-translate-y-1 transition-all duration-300 space-y-1.5 group cursor-default",
+									children: [
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+											className: "w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shadow-2xs group-hover:scale-105 transition-transform",
+											children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FolderKanban, { className: "h-4 w-4" })
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", {
+											className: "text-xs sm:text-sm font-bold text-zinc-900 tracking-tight group-hover:text-blue-600 transition-colors",
+											children: "Project Files & Drawings"
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+											className: "text-[11px] text-zinc-500 leading-relaxed",
+											children: "CAD drawings, PDF architectural floor plans, blueprints, and revisions organized in structured project environments."
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+											className: "pt-1 flex items-center gap-1.5 text-[10px] font-mono text-zinc-600 font-semibold",
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleCheck, { className: "h-3 w-3 text-emerald-600" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Centralized Version Control" })]
+										})
+									]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "p-3.5 sm:p-4 rounded-2xl bg-zinc-50/80 hover:bg-white border border-zinc-200/70 hover:border-amber-300 shadow-2xs hover:shadow-md hover:-translate-y-1 transition-all duration-300 space-y-1.5 group cursor-default",
+									children: [
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+											className: "w-8 h-8 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center shadow-2xs group-hover:scale-105 transition-transform",
+											children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Box, { className: "h-4 w-4" })
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", {
+											className: "text-xs sm:text-sm font-bold text-zinc-900 tracking-tight group-hover:text-amber-700 transition-colors",
+											children: "3D Models & Walkthroughs"
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+											className: "text-[11px] text-zinc-500 leading-relaxed",
+											children: "1:1 scale FBX and GLB spatial walkthroughs with real-time inspection, high-speed streaming, and AR marker targets."
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+											className: "pt-1 flex items-center gap-1.5 text-[10px] font-mono text-zinc-600 font-semibold",
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleCheck, { className: "h-3 w-3 text-emerald-600" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Zero Client RAM Overhead" })]
+										})
+									]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "p-3.5 sm:p-4 rounded-2xl bg-zinc-50/80 hover:bg-white border border-zinc-200/70 hover:border-emerald-300 shadow-2xs hover:shadow-md hover:-translate-y-1 transition-all duration-300 space-y-1.5 group cursor-default",
+									children: [
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+											className: "w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shadow-2xs group-hover:scale-105 transition-transform",
+											children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ShieldCheck, { className: "h-4 w-4" })
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", {
+											className: "text-xs sm:text-sm font-bold text-zinc-900 tracking-tight group-hover:text-emerald-700 transition-colors",
+											children: "Organized & Accessible Assets"
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+											className: "text-[11px] text-zinc-500 leading-relaxed",
+											children: "Granular client permissions, instant stakeholder access, encrypted storage, and real-time usage telemetry."
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+											className: "pt-1 flex items-center gap-1.5 text-[10px] font-mono text-zinc-600 font-semibold",
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleCheck, { className: "h-3 w-3 text-emerald-600" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Accessible Anywhere, Anytime" })]
+										})
+									]
 								})
 							]
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "flex items-center gap-2 text-[11px] font-mono text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2.5 py-0.5 rounded-full font-semibold",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Unified Studio Workspace" })]
-						})]
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "grid grid-cols-1 md:grid-cols-3 gap-3.5 pt-3.5 sm:pt-4 text-left",
-						children: [
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: "p-3.5 sm:p-4 rounded-2xl bg-zinc-50/80 hover:bg-white border border-zinc-200/70 hover:border-blue-300 shadow-2xs hover:shadow-md hover:-translate-y-1 transition-all duration-300 space-y-1.5 group cursor-default",
-								children: [
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-										className: "w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shadow-2xs group-hover:scale-105 transition-transform",
-										children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FolderKanban, { className: "h-4 w-4" })
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", {
-										className: "text-xs sm:text-sm font-bold text-zinc-900 tracking-tight group-hover:text-blue-600 transition-colors",
-										children: "Project Files & Drawings"
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-										className: "text-[11px] text-zinc-500 leading-relaxed",
-										children: "CAD drawings, PDF architectural floor plans, blueprints, and revisions organized in structured project environments."
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-										className: "pt-1 flex items-center gap-1.5 text-[10px] font-mono text-zinc-600 font-semibold",
-										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleCheck, { className: "h-3 w-3 text-emerald-600" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Centralized Version Control" })]
-									})
-								]
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: "p-3.5 sm:p-4 rounded-2xl bg-zinc-50/80 hover:bg-white border border-zinc-200/70 hover:border-amber-300 shadow-2xs hover:shadow-md hover:-translate-y-1 transition-all duration-300 space-y-1.5 group cursor-default",
-								children: [
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-										className: "w-8 h-8 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center shadow-2xs group-hover:scale-105 transition-transform",
-										children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Box, { className: "h-4 w-4" })
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", {
-										className: "text-xs sm:text-sm font-bold text-zinc-900 tracking-tight group-hover:text-amber-700 transition-colors",
-										children: "3D Models & Walkthroughs"
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-										className: "text-[11px] text-zinc-500 leading-relaxed",
-										children: "1:1 scale FBX and GLB spatial walkthroughs with real-time inspection, high-speed streaming, and AR marker targets."
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-										className: "pt-1 flex items-center gap-1.5 text-[10px] font-mono text-zinc-600 font-semibold",
-										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleCheck, { className: "h-3 w-3 text-emerald-600" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Zero Client RAM Overhead" })]
-									})
-								]
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: "p-3.5 sm:p-4 rounded-2xl bg-zinc-50/80 hover:bg-white border border-zinc-200/70 hover:border-emerald-300 shadow-2xs hover:shadow-md hover:-translate-y-1 transition-all duration-300 space-y-1.5 group cursor-default",
-								children: [
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-										className: "w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shadow-2xs group-hover:scale-105 transition-transform",
-										children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ShieldCheck, { className: "h-4 w-4" })
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", {
-										className: "text-xs sm:text-sm font-bold text-zinc-900 tracking-tight group-hover:text-emerald-700 transition-colors",
-										children: "Organized & Accessible Assets"
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-										className: "text-[11px] text-zinc-500 leading-relaxed",
-										children: "Granular client permissions, instant stakeholder access, encrypted storage, and real-time usage telemetry."
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-										className: "pt-1 flex items-center gap-1.5 text-[10px] font-mono text-zinc-600 font-semibold",
-										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleCheck, { className: "h-3 w-3 text-emerald-600" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Accessible Anywhere, Anytime" })]
-									})
-								]
-							})
-						]
-					})]
+						})
+					]
 				})
 			})
 		]
@@ -15149,10 +15737,14 @@ function SubscriptionPlan() {
 	const trustY = useTransform(smoothProgress, [0, 1], [20, -15]);
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
 		ref: sectionRef,
-		id: "subscription-heading",
+		id: "pricing",
 		className: "relative w-full pt-20 pb-28 md:pt-28 md:pb-36 px-6 md:px-12 lg:px-20 bg-[#FAFAFC] text-zinc-900 overflow-hidden font-sans border-t border-b border-zinc-200/80",
 		"aria-labelledby": "subscription-heading-title",
 		children: [
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+				id: "subscription-heading",
+				className: "absolute -top-20"
+			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(motion.div, {
 				style: { y: orb1Y },
 				className: "absolute top-1/4 -left-32 w-96 h-96 rounded-full bg-blue-100/40 blur-3xl pointer-events-none -z-10"
@@ -15201,6 +15793,10 @@ function SubscriptionPlan() {
 						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 							className: "text-sm text-zinc-500 mt-2 max-w-xl leading-relaxed",
 							children: "Everything you need to manage, organize & experience your assets in one connected platform."
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "mt-3.5 inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-blue-50/80 border border-blue-200/80 text-xs text-zinc-700 shadow-2xs font-medium",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Sparkles, { className: "h-3.5 w-3.5 text-blue-600 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: "1,500 Credits =" }), " Use your Credits to unlock subscription plans, access premium features, and purchase eligible services across Invien."] })]
 						})
 					] }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 						className: "w-full lg:w-auto flex flex-wrap items-center justify-start lg:justify-end gap-3 shrink-0 lg:ml-auto self-start lg:self-end",
@@ -15248,7 +15844,7 @@ function SubscriptionPlan() {
 					once: true,
 					amount: .15
 				},
-				className: "max-w-6xl mx-auto grid xl:grid-cols-3 md:grid-cols-2 gap-8 items-stretch relative z-10",
+				className: "max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 items-stretch relative z-10",
 				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Cards, {
 					currency,
 					billingCycle
@@ -20762,11 +21358,29 @@ function DownloadInvien() {
 //#region src/pages/Home.jsx
 function Home() {
 	const KeyBenefitsRef = (0, import_react.useRef)(null);
+	const location = useLocation();
+	(0, import_react.useEffect)(() => {
+		if (location.hash) {
+			const targetId = location.hash.replace("#", "");
+			const timer = setTimeout(() => {
+				const el = document.getElementById(targetId);
+				if (el) el.scrollIntoView({ behavior: "smooth" });
+			}, 150);
+			return () => clearTimeout(timer);
+		}
+	}, [location.hash]);
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
 		/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Hero$1, {}),
-		/* @__PURE__ */ (0, import_jsx_runtime.jsx)(SubscriptionPlan, {}),
-		/* @__PURE__ */ (0, import_jsx_runtime.jsx)(InvienOverview, {}),
-		/* @__PURE__ */ (0, import_jsx_runtime.jsx)(WhyChooseInvien, {}),
+		/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+			id: "pricing",
+			className: "scroll-mt-16",
+			children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SubscriptionPlan, {})
+		}),
+		/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+			id: "features",
+			className: "scroll-mt-16",
+			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(InvienOverview, {}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(WhyChooseInvien, {})]
+		}),
 		/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 			ref: KeyBenefitsRef,
 			children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(KeyBenefits, {})
@@ -21950,8 +22564,8 @@ var LuxuryKineticSculpture = () => {
 					const alpha = Math.sin(p.phase) * .3 + .45;
 					ctx.beginPath();
 					ctx.arc(proj.x, proj.y, p.size * proj.scale, 0, Math.PI * 2);
-					ctx.fillStyle = `rgba(226, 203, 168, ${alpha})`;
-					ctx.shadowColor = "#D4AF37";
+					ctx.fillStyle = `rgba(59, 130, 246, ${alpha})`;
+					ctx.shadowColor = "#3B82F6";
 					ctx.shadowBlur = 8;
 					ctx.fill();
 				}
@@ -21993,7 +22607,7 @@ var LuxuryKineticSculpture = () => {
 					ctx.moveTo(ringPoints[0].x, ringPoints[0].y);
 					for (let k = 1; k < ringPoints.length; k++) ctx.lineTo(ringPoints[k].x, ringPoints[k].y);
 					ctx.closePath();
-					ctx.strokeStyle = `rgba(226, 203, 168, ${.12 - rIdx * .02})`;
+					ctx.strokeStyle = `rgba(59, 130, 246, ${.18 - rIdx * .03})`;
 					ctx.lineWidth = 1;
 					ctx.stroke();
 					if (rIdx === 0) {
@@ -22002,8 +22616,8 @@ var LuxuryKineticSculpture = () => {
 							ctx.save();
 							ctx.beginPath();
 							ctx.arc(bead.x, bead.y, 3.5, 0, Math.PI * 2);
-							ctx.fillStyle = "#EED9B7";
-							ctx.shadowColor = "#E6CA9E";
+							ctx.fillStyle = "#2563EB";
+							ctx.shadowColor = "#3B82F6";
 							ctx.shadowBlur = 10;
 							ctx.fill();
 							ctx.restore();
@@ -22021,27 +22635,27 @@ var LuxuryKineticSculpture = () => {
 				for (let i = 1; i < projectedKnot.length; i++) ctx.lineTo(projectedKnot[i].x, projectedKnot[i].y);
 				ctx.closePath();
 				const auraGrad = ctx.createLinearGradient(0, 0, width, height);
-				auraGrad.addColorStop(0, "rgba(226, 203, 168, 0.25)");
-				auraGrad.addColorStop(.5, "rgba(238, 222, 198, 0.4)");
-				auraGrad.addColorStop(1, "rgba(212, 175, 120, 0.25)");
+				auraGrad.addColorStop(0, "rgba(59, 130, 246, 0.2)");
+				auraGrad.addColorStop(.5, "rgba(99, 102, 241, 0.35)");
+				auraGrad.addColorStop(1, "rgba(37, 99, 235, 0.2)");
 				ctx.strokeStyle = auraGrad;
 				ctx.lineWidth = 5;
-				ctx.shadowColor = "#D4AF37";
-				ctx.shadowBlur = 16;
+				ctx.shadowColor = "#3B82F6";
+				ctx.shadowBlur = 14;
 				ctx.stroke();
 				ctx.beginPath();
 				ctx.moveTo(projectedKnot[0].x, projectedKnot[0].y);
 				for (let i = 1; i < projectedKnot.length; i++) ctx.lineTo(projectedKnot[i].x, projectedKnot[i].y);
 				ctx.closePath();
 				const coreGrad = ctx.createLinearGradient(0, 0, width, height);
-				coreGrad.addColorStop(0, "#F7EEDB");
-				coreGrad.addColorStop(.35, "#E2C799");
-				coreGrad.addColorStop(.7, "#FAF5EE");
-				coreGrad.addColorStop(1, "#D8B478");
+				coreGrad.addColorStop(0, "#1D4ED8");
+				coreGrad.addColorStop(.35, "#2563EB");
+				coreGrad.addColorStop(.7, "#3B82F6");
+				coreGrad.addColorStop(1, "#1E40AF");
 				ctx.strokeStyle = coreGrad;
-				ctx.lineWidth = 2.2;
-				ctx.shadowColor = "#FFFFFF";
-				ctx.shadowBlur = 6;
+				ctx.lineWidth = 2.4;
+				ctx.shadowColor = "rgba(37, 99, 235, 0.4)";
+				ctx.shadowBlur = 8;
 				ctx.stroke();
 				[
 					0,
@@ -22053,11 +22667,11 @@ var LuxuryKineticSculpture = () => {
 					if (pt) {
 						ctx.beginPath();
 						ctx.arc(pt.x, pt.y, 4, 0, Math.PI * 2);
-						ctx.fillStyle = "#FFFFFF";
-						ctx.shadowColor = "#E6CA9E";
+						ctx.fillStyle = "#2563EB";
+						ctx.shadowColor = "#60A5FA";
 						ctx.shadowBlur = 12;
 						ctx.fill();
-						ctx.strokeStyle = "rgba(230, 202, 158, 0.7)";
+						ctx.strokeStyle = "rgba(37, 99, 235, 0.6)";
 						ctx.lineWidth = 1;
 						ctx.beginPath();
 						ctx.moveTo(pt.x - 7, pt.y);
@@ -22228,68 +22842,68 @@ var Register = () => {
 	const rawPhone = formData.contactNumber.replace(/[^0-9]/g, "");
 	const isPhoneInvalid = Boolean(formData.contactNumber.trim() && (!/^\+?[0-9\s\-().]{7,20}$/.test(formData.contactNumber.trim()) || rawPhone.length < 7 || rawPhone.length > 15));
 	if (registeredSuccess) return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-		className: "min-h-screen bg-[#FBFBFD] flex items-center justify-center p-4 sm:p-6 font-sans",
+		className: "min-h-screen bg-[#F8F9FA] flex items-center justify-center p-4 sm:p-6 font-sans",
 		children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-			className: "w-full max-w-lg rounded-3xl border border-stone-200 bg-white p-8 sm:p-10 shadow-[0_24px_70px_-15px_rgba(28,25,23,0.08)] text-center space-y-6 animate-fadeIn",
+			className: "w-full max-w-lg rounded-3xl border border-zinc-200/90 bg-white p-8 sm:p-10 shadow-[0_24px_70px_-15px_rgba(0,0,0,0.06)] text-center space-y-6 animate-fadeIn",
 			children: [
 				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-					className: "inline-flex items-center justify-center p-4 rounded-2xl bg-[#FAF5EE] border border-[#EADBCE] text-[#A67C52]",
-					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Sparkles, { className: "h-10 w-10 text-[#C49767] animate-pulse" })
+					className: "inline-flex items-center justify-center p-4 rounded-2xl bg-blue-50 border border-blue-200/80 text-blue-600",
+					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Sparkles, { className: "h-10 w-10 text-blue-600 animate-pulse" })
 				}),
 				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
 					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-						className: "text-[11px] uppercase tracking-wider px-3.5 py-1 rounded-full bg-[#FAF5EE] border border-[#EADBCE] text-[#8C6239] font-medium inline-flex items-center gap-1.5",
+						className: "text-[11px] uppercase tracking-wider px-3.5 py-1 rounded-full bg-blue-50 border border-blue-200/70 text-blue-700 font-bold inline-flex items-center gap-1.5",
 						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Account Provisioned • Review in Progress" })
 					}),
 					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h2", {
-						className: "mt-3 text-2xl sm:text-3xl font-extrabold text-stone-900 tracking-tight",
+						className: "mt-3 text-2xl sm:text-3xl font-extrabold text-zinc-950 tracking-tight",
 						children: ["Welcome, ", formData.name]
 					}),
 					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-						className: "mt-2 text-xs sm:text-sm text-stone-500 leading-relaxed font-normal",
+						className: "mt-2 text-xs sm:text-sm text-zinc-600 leading-relaxed font-normal",
 						children: "Your studio profile has been recorded. You can now access your dashboard to configure spatial walkthroughs and invite collaborators."
 					})
 				] }),
 				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "bg-[#FAF9F8] rounded-2xl p-5 border border-stone-200 text-left space-y-3 text-xs",
+					className: "bg-zinc-50/80 rounded-2xl p-5 border border-zinc-200 text-left space-y-3 text-xs",
 					children: [
 						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 							className: "flex items-center justify-between",
 							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-								className: "text-stone-500",
+								className: "text-zinc-500",
 								children: "Studio / Organization:"
 							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-								className: "font-semibold text-stone-900",
+								className: "font-semibold text-zinc-900",
 								children: formData.name
 							})]
 						}),
 						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 							className: "flex items-center justify-between",
 							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-								className: "text-stone-500",
+								className: "text-zinc-500",
 								children: "Sign In Email:"
 							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-								className: "font-mono text-stone-700",
+								className: "font-mono text-zinc-700",
 								children: formData.email
 							})]
 						}),
 						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 							className: "flex items-center justify-between",
 							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-								className: "text-stone-500",
+								className: "text-zinc-500",
 								children: "Selected Plan:"
 							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-								className: "font-semibold text-stone-900 bg-stone-100 px-2 py-0.5 rounded",
+								className: "font-semibold text-zinc-900 bg-zinc-200/70 px-2 py-0.5 rounded",
 								children: formData.tier
 							})]
 						}),
 						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "flex items-center justify-between border-t border-stone-200 pt-2.5",
+							className: "flex items-center justify-between border-t border-zinc-200 pt-2.5",
 							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-								className: "text-stone-500",
+								className: "text-zinc-500",
 								children: "Platform Credits:"
 							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-								className: "font-bold text-[#8C6239] flex items-center gap-1",
+								className: "font-bold text-blue-600 flex items-center gap-1",
 								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Sparkles, { className: "h-3 w-3" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "1,500 Credits Included" })]
 							})]
 						})
@@ -22297,33 +22911,33 @@ var Register = () => {
 				}),
 				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 					onClick: () => navigate("/dashboard"),
-					className: "w-full py-4 px-6 rounded-2xl bg-stone-900 hover:bg-stone-800 text-white font-semibold text-sm shadow-md transition cursor-pointer flex items-center justify-center gap-2 active:scale-[0.99]",
+					className: "w-full py-4 px-6 rounded-2xl bg-zinc-900 hover:bg-zinc-950 text-white font-semibold text-sm shadow-md transition cursor-pointer flex items-center justify-center gap-2 active:scale-[0.99]",
 					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Enter Studio Workspace" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ArrowRight, { className: "h-4 w-4" })]
 				})
 			]
 		})
 	});
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-		className: "min-h-screen bg-[#FBFBFD] text-stone-900 flex items-center justify-center p-3 sm:p-6 lg:p-10 font-sans relative overflow-x-hidden",
+		className: "min-h-screen bg-[#F8F9FA] text-zinc-900 flex items-center justify-center p-3 sm:p-6 lg:p-10 font-sans relative overflow-x-hidden",
 		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-			className: "absolute inset-0 pointer-events-none opacity-60",
+			className: "absolute inset-0 pointer-events-none opacity-70",
 			style: { backgroundImage: `
-            radial-gradient(circle at 50% 10%, rgba(243, 230, 214, 0.45) 0%, transparent 60%),
-            radial-gradient(circle at 10% 80%, rgba(235, 238, 245, 0.6) 0%, transparent 50%)
+            radial-gradient(circle at 50% 10%, rgba(59, 130, 246, 0.08) 0%, transparent 60%),
+            radial-gradient(circle at 10% 80%, rgba(226, 232, 240, 0.6) 0%, transparent 50%)
           ` }
 		}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-			className: "relative w-full max-w-6xl rounded-[32px] border border-stone-200/80 bg-white shadow-[0_32px_100px_-20px_rgba(28,25,23,0.07)] backdrop-blur-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 animate-fadeIn z-10",
+			className: "relative w-full max-w-6xl rounded-[32px] border border-zinc-200/90 bg-white shadow-[0_32px_100px_-20px_rgba(0,0,0,0.06)] backdrop-blur-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 animate-fadeIn z-10",
 			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: "lg:col-span-5 bg-gradient-to-b from-[#14161F] via-[#161922] to-[#12141C] p-7 sm:p-9 lg:p-10 text-white flex flex-col justify-between relative overflow-hidden border-b lg:border-b-0 lg:border-r border-stone-800/80",
+				className: "lg:col-span-5 bg-gradient-to-b from-blue-50/70 via-slate-50/60 to-zinc-50 p-7 sm:p-9 lg:p-10 text-zinc-900 flex flex-col justify-between relative overflow-hidden border-b lg:border-b-0 lg:border-r border-zinc-200/90",
 				children: [
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-80 rounded-full bg-[#D4AF37]/8 blur-3xl pointer-events-none" }),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-80 rounded-full bg-blue-400/10 blur-3xl pointer-events-none" }),
 					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 						className: "relative z-10 space-y-3",
 						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Link$1, {
 							to: "/",
 							className: "inline-flex items-center gap-2.5 group",
 							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-								className: "p-2 rounded-2xl bg-white/5 border border-white/10 shadow-xs",
+								className: "p-2 rounded-2xl bg-white border border-blue-200/70 shadow-xs group-hover:scale-105 transition-transform",
 								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
 									src: "/Invien_Logo.png",
 									alt: "Invien",
@@ -22332,10 +22946,10 @@ var Register = () => {
 							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 								className: "flex flex-col",
 								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-									className: "text-base font-extrabold text-white tracking-tight leading-none group-hover:text-[#E5CCA8] transition",
+									className: "text-base font-black text-zinc-950 tracking-tight leading-none group-hover:text-blue-600 transition",
 									children: "Invien"
 								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-									className: "text-[10px] text-stone-400 uppercase tracking-widest mt-0.5 font-medium",
+									className: "text-[10px] text-zinc-500 uppercase tracking-widest mt-0.5 font-semibold",
 									children: "Spatial Architecture"
 								})]
 							})]
@@ -22343,15 +22957,15 @@ var Register = () => {
 							className: "pt-2",
 							children: [
 								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-									className: "inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-[#E5CCA8] text-[10px] font-medium uppercase tracking-wider mb-2.5",
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Sparkles, { className: "h-3 w-3" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Next-Gen 3D Platform" })]
+									className: "inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 border border-blue-200/80 text-blue-700 text-[10px] font-bold uppercase tracking-wider mb-2.5",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Sparkles, { className: "h-3 w-3 text-blue-600" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Next-Gen 3D Platform" })]
 								}),
 								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
-									className: "text-2xl sm:text-3xl font-extrabold text-white tracking-tight leading-snug",
+									className: "text-2xl sm:text-3xl font-extrabold text-zinc-950 tracking-tight leading-snug",
 									children: "The World's Most Powerful 3D Architecture Platform."
 								}),
 								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-									className: "text-xs text-stone-400 leading-relaxed mt-2 max-w-sm font-normal",
+									className: "text-xs text-zinc-600 leading-relaxed mt-2 max-w-sm font-normal",
 									children: "Convert heavy CAD, FBX & OBJ models into photorealistic spatial walkthroughs with zero client RAM overhead."
 								})
 							]
@@ -22362,51 +22976,51 @@ var Register = () => {
 						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LuxuryKineticSculpture, {})
 					}),
 					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "relative z-10 space-y-4 pt-3 border-t border-stone-800/80",
+						className: "relative z-10 space-y-4 pt-3 border-t border-zinc-200/90",
 						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 							className: "grid grid-cols-3 gap-2.5 text-center",
 							children: [
 								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-									className: "p-2.5 rounded-2xl bg-white/[0.03] border border-white/5",
+									className: "p-2.5 rounded-2xl bg-white/90 border border-zinc-200/80 shadow-2xs",
 									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-										className: "text-[10px] text-[#E5CCA8] block font-bold",
+										className: "text-[10px] text-blue-600 block font-bold",
 										children: "1.75 GB"
 									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-										className: "text-[10px] text-stone-400",
+										className: "text-[10px] text-zinc-600",
 										children: "Model Capacity"
 									})]
 								}),
 								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-									className: "p-2.5 rounded-2xl bg-white/[0.03] border border-white/5",
+									className: "p-2.5 rounded-2xl bg-white/90 border border-zinc-200/80 shadow-2xs",
 									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-										className: "text-[10px] text-[#E5CCA8] block font-bold",
+										className: "text-[10px] text-blue-600 block font-bold",
 										children: "WebGPU"
 									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-										className: "text-[10px] text-stone-400",
+										className: "text-[10px] text-zinc-600",
 										children: "Zero Local RAM"
 									})]
 								}),
 								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-									className: "p-2.5 rounded-2xl bg-white/[0.03] border border-white/5",
+									className: "p-2.5 rounded-2xl bg-white/90 border border-zinc-200/80 shadow-2xs",
 									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-										className: "text-[10px] text-[#E5CCA8] block font-bold",
+										className: "text-[10px] text-blue-600 block font-bold",
 										children: "65 Days"
 									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-										className: "text-[10px] text-stone-400",
+										className: "text-[10px] text-zinc-600",
 										children: "Credit Validity"
 									})]
 								})
 							]
 						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "flex items-center justify-between text-[11px] text-stone-400 pt-1",
+							className: "flex items-center justify-between text-[11px] text-zinc-600 pt-1",
 							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 								className: "flex items-center gap-1",
-								children: [[...Array(5)].map((_, i) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Star, { className: "h-3 w-3 fill-[#E5CCA8] text-[#E5CCA8]" }, i)), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-									className: "text-stone-300 font-semibold ml-1",
+								children: [[...Array(5)].map((_, i) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Star, { className: "h-3 w-3 fill-amber-400 text-amber-400" }, i)), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "text-zinc-800 font-semibold ml-1",
 									children: "4.9 / 5"
 								})]
 							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-								className: "text-stone-500 text-[10px]",
+								className: "text-zinc-500 text-[10px]",
 								children: "Trusted by 40+ studios globally"
 							})]
 						})]
@@ -22478,7 +23092,7 @@ var Register = () => {
 											name: "name",
 											value: formData.name,
 											onChange: handleChange,
-											placeholder: accountType === "Company" ? "e.g. Apex Architecture Studio" : "e.g. Pratik Vijay Nande",
+											placeholder: accountType === "Company" ? "e.g. Apex Architecture Studio" : "e.g. Rajesh Sharma / Studio Lead",
 											className: `w-full rounded-2xl border py-2 pl-9 pr-3 text-xs sm:text-sm outline-none transition ${isNameInvalid ? "border-rose-400 bg-rose-50/30 text-rose-900 focus:border-rose-600" : "border-stone-200 bg-[#FAFAFC] text-stone-900 placeholder:text-stone-400 focus:border-stone-900 focus:bg-white focus:ring-4 focus:ring-stone-900/5"}`
 										})]
 									}),
@@ -22537,7 +23151,7 @@ var Register = () => {
 											name: "contactNumber",
 											value: formData.contactNumber,
 											onChange: handleChange,
-											placeholder: "e.g. +91 99213 17282",
+											placeholder: "e.g. +91 98765 43210",
 											className: `w-full rounded-2xl border py-2 pl-9 pr-3 text-xs sm:text-sm outline-none transition ${isPhoneInvalid ? "border-rose-400 bg-rose-50/30 text-rose-900 focus:border-rose-600" : "border-stone-200 bg-[#FAFAFC] text-stone-900 placeholder:text-stone-400 focus:border-stone-900 focus:bg-white focus:ring-4 focus:ring-stone-900/5"}`
 										})]
 									}),
@@ -22557,7 +23171,7 @@ var Register = () => {
 									name: "address",
 									value: formData.address,
 									onChange: handleChange,
-									placeholder: "e.g. Wardha Road, Dongargaon, Nagpur, Maharashtra, India",
+									placeholder: "e.g. Nariman Point, Mumbai, Maharashtra",
 									className: "w-full rounded-2xl border border-stone-200 bg-[#FAFAFC] py-2 pl-9 pr-3 text-xs sm:text-sm text-stone-900 placeholder:text-stone-400 outline-none focus:border-stone-900 focus:bg-white focus:ring-4 focus:ring-stone-900/5"
 								})]
 							})] }),
@@ -22600,7 +23214,7 @@ var Register = () => {
 											className: "block text-xs font-semibold text-stone-900",
 											children: "Select Subscription Tier *"
 										}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-											className: "text-[11px] font-medium text-[#8C6239] flex items-center gap-1",
+											className: "text-[11px] font-medium text-blue-600 flex items-center gap-1",
 											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Gift, { className: "h-3 w-3" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Includes 1,500 Credits" })]
 										})]
 									}),
@@ -22656,9 +23270,16 @@ var Register = () => {
 											}, tierItem.id);
 										})
 									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										className: "mt-2.5 p-2.5 rounded-xl bg-blue-50/70 border border-blue-200/70 text-[11px] text-zinc-600 flex items-start gap-2",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Sparkles, { className: "h-3.5 w-3.5 text-blue-600 shrink-0 mt-0.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", {
+											className: "text-zinc-800",
+											children: "1,500 Credits ="
+										}), " Use your Credits to unlock subscription plans, access premium features, and purchase eligible services across Invien."] })]
+									}),
 									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
 										className: "text-[11px] text-stone-500 mt-2 flex items-center gap-1.5 font-normal",
-										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Sparkles, { className: "h-3 w-3 text-[#A67C52] shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "No payment required now. Your selected plan and bonus wallet credits will be activated on your Dashboard once verified." })]
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Sparkles, { className: "h-3 w-3 text-blue-600 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "No payment required now. Your selected plan and bonus wallet credits will be activated on your Dashboard once verified." })]
 									})
 								]
 							}),
@@ -22756,7 +23377,7 @@ var Register = () => {
 									children: isSubmitting ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
 										className: "inline-flex items-center gap-2",
 										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" }), "Provisioning Account..."]
-									}) : isNameInvalid ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Please Fix Name (Alphabets Only)" }) : isPhoneInvalid ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Please Enter Valid Mobile Number" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Submit Registration & Request Access" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ArrowRight, { className: "h-4 w-4 text-[#E5CCA8]" })] })
+									}) : isNameInvalid ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Please Fix Name (Alphabets Only)" }) : isPhoneInvalid ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Please Enter Valid Mobile Number" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Submit Registration & Request Access" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ArrowRight, { className: "h-4 w-4 text-blue-400" })] })
 								})
 							}),
 							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
@@ -23519,7 +24140,7 @@ var AutoPay = () => {
 											type: "tel",
 											value: phone,
 											onChange: (e) => setPhone(e.target.value),
-											placeholder: "e.g. +91 99213 17282",
+											placeholder: "e.g. +91 98765 43210",
 											className: "w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-xs text-slate-900 outline-none focus:border-blue-500"
 										})]
 									})] })]
@@ -54239,7 +54860,7 @@ var UserDashboard = () => {
 														value: profileInfoData.whatsapp,
 														onChange: handleProfileInfoChange,
 														onBlur: handleWhatsAppBlur,
-														placeholder: "+91 99213 17282",
+														placeholder: "+91 98765 43210",
 														className: "w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm text-slate-900 outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900/10 font-medium"
 													})] })
 												]
