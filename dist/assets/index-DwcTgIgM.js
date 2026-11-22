@@ -1,7 +1,7 @@
 import { a as __toESM, t as __commonJSMin } from "./rolldown-runtime-BjWfMKpL.js";
 import { a as AnimatePresence, i as motion, n as useTransform, o as require_jsx_runtime, r as useScroll, s as require_react, t as useSpring } from "./vendor-framer-Bwb_o64u.js";
 import { a as __vitePreload, n as DeleteObjectCommand, r as S3Client, t as Upload$1 } from "./vendor-aws-DRFtGRor.js";
-import { A as Group, B as PlaneGeometry, C as Color, D as Float32BufferAttribute, E as DirectionalLight, F as Matrix4, G as SphereGeometry, H as Raycaster, I as Mesh$1, J as Vector2, K as SpotLight, L as MeshBasicMaterial, M as LineBasicMaterial, N as LineSegments, O as FogExp2, P as MathUtils$1, R as MeshStandardMaterial, S as CatmullRomCurve3, T as CylinderGeometry, U as SRGBColorSpace, V as PointLight, W as Scene$1, X as WireframeGeometry, Y as Vector3, _ as Box3, a as GLTFExporter, b as BufferGeometry, c as OBJLoader, d as mergeGeometries, f as mergeVertices, g as AnimationMixer, h as AmbientLight, i as STLLoader, j as HemisphereLight, k as GridHelper, l as DRACOLoader, m as WebGLRenderer, n as ColladaLoader, o as FBXLoader, p as OrbitControls, q as TextureLoader, r as PLYLoader, s as MTLLoader, t as TransformControls, u as GLTFLoader, v as BoxGeometry, w as ConeGeometry, x as CanvasTexture, y as BufferAttribute, z as PerspectiveCamera } from "./vendor-three-CYfpSi7q.js";
+import { A as LineBasicMaterial, B as Raycaster, C as Color, D as GridHelper, E as FogExp2, F as MeshBasicMaterial, G as TextureLoader, H as Scene$1, I as MeshStandardMaterial, J as WireframeGeometry, K as Vector2, L as PerspectiveCamera, M as MathUtils$1, N as Matrix4, O as Group, P as Mesh$1, R as PlaneGeometry, S as CatmullRomCurve3, T as Float32BufferAttribute, U as SphereGeometry, V as SRGBColorSpace, W as SpotLight, _ as Box3, a as GLTFExporter, b as BufferGeometry, c as OBJLoader, d as mergeGeometries, f as mergeVertices, g as AnimationMixer, h as AmbientLight, i as STLLoader, j as LineSegments, k as HemisphereLight, l as DRACOLoader, m as WebGLRenderer, n as ColladaLoader, o as FBXLoader, p as OrbitControls, q as Vector3, r as PLYLoader, s as MTLLoader, t as TransformControls, u as GLTFLoader, v as BoxGeometry, w as DirectionalLight, x as CanvasTexture, y as BufferAttribute, z as PointLight } from "./vendor-three-Cr6Dy1Du.js";
 import { C as getApp, S as serverTimestamp, T as initializeApp, _ as where, a as sendPasswordResetEmail, b as doc, c as signOut, d as getDocs, f as limit, g as updateDoc, h as setDoc, i as getAuth, l as deleteDoc, m as query, n as GoogleAuthProvider, o as signInWithEmailAndPassword, p as onSnapshot, r as createUserWithEmailAndPassword, s as signInWithPopup, t as getStorage, u as getDoc, v as collection, w as getApps, x as getFirestore, y as collectionGroup } from "./vendor-firebase-C11LRZNk.js";
 //#region \0vite/modulepreload-polyfill.js
 (function polyfill() {
@@ -14564,13 +14564,13 @@ function AuthLayout() {
 //#region src/components/Home/Interactive3dTeaser.jsx
 /**
 * Interactive3dTeaser
-* High-performance real-time 3D architectural viewer with:
-* 1. Modern multi-tier architectural pavilion with cantilevered slabs & glass curtain walls
-* 2. Professional business person walking forward through the architectural space with authentic mocap walk cycle
-* 3. Commercial quadcopter drone flying gracefully in clear airspace high above & around the pavilion (zero clipping, no blue cone)
-* 4. Luxury PBR sports car parked on the arrival driveway
-* 5. Interactive Camera Switcher (Orbit 360°, Drone Flight POV, Person Walk POV)
-* 6. Optimized for instant load times and locked 60 FPS performance
+* High-performance enterprise-grade 3D architectural viewer with:
+* 1. Villa Project 3: Photorealistic modern concrete-and-glass architectural villa
+* 2. Professional business person walking forward along the entrance walkway with authentic mocap walk cycle
+* 3. Commercial quadcopter drone flying smoothly in clear airspace high above the villa
+* 4. Instant POV camera switching (zero delay, pre-snapped states)
+* 5. Minimalist UI (Quiet "Interactive 3D" badge, polished labels, fading hint)
+* 6. Locked 60 FPS performance
 */
 function Interactive3dTeaser({ height = "440px", className = "" }) {
 	const containerRef = (0, import_react.useRef)(null);
@@ -14581,7 +14581,8 @@ function Interactive3dTeaser({ height = "440px", className = "" }) {
 		renderer: null,
 		controls: null,
 		animId: null,
-		cameraMode: "orbit"
+		cameraMode: "orbit",
+		isSwitching: false
 	});
 	const [isWireframe, setIsWireframe] = (0, import_react.useState)(false);
 	const [autoRotate, setAutoRotate] = (0, import_react.useState)(true);
@@ -14594,10 +14595,10 @@ function Interactive3dTeaser({ height = "440px", className = "" }) {
 		const heightPx = container.clientHeight || 440;
 		const scene = new Scene$1();
 		scene.background = new Color("#F8FAFC");
-		scene.fog = new FogExp2("#F8FAFC", .012);
+		scene.fog = new FogExp2("#F8FAFC", .008);
 		stateRef.current.scene = scene;
-		const camera = new PerspectiveCamera(42, width / heightPx, .1, 1e3);
-		camera.position.set(19, 14, 23);
+		const camera = new PerspectiveCamera(40, width / heightPx, .1, 1e3);
+		camera.position.set(28, 20, 36);
 		stateRef.current.camera = camera;
 		const renderer = new WebGLRenderer({
 			canvas: canvasRef.current,
@@ -14615,36 +14616,33 @@ function Interactive3dTeaser({ height = "440px", className = "" }) {
 		const controls = new OrbitControls(camera, renderer.domElement);
 		controls.enableDamping = true;
 		controls.dampingFactor = .05;
-		controls.maxPolarAngle = Math.PI / 2 - .04;
-		controls.minDistance = 6;
-		controls.maxDistance = 55;
+		controls.maxPolarAngle = Math.PI / 2 - .03;
+		controls.minDistance = 8;
+		controls.maxDistance = 120;
 		controls.target.set(0, 3.5, 0);
 		controls.autoRotate = autoRotate;
-		controls.autoRotateSpeed = 1.1;
+		controls.autoRotateSpeed = .9;
 		stateRef.current.controls = controls;
 		controls.addEventListener("start", () => setHasInteracted(true));
-		const ambientLight = new AmbientLight("#FFFFFF", 1);
+		const ambientLight = new AmbientLight("#FFFFFF", 1.1);
 		scene.add(ambientLight);
-		const sunLight = new DirectionalLight("#FFFBEB", 1.8);
-		sunLight.position.set(24, 32, 20);
+		const sunLight = new DirectionalLight("#FFFBEB", 2.2);
+		sunLight.position.set(36, 48, 30);
 		sunLight.castShadow = true;
 		sunLight.shadow.mapSize.width = 1024;
 		sunLight.shadow.mapSize.height = 1024;
 		sunLight.shadow.camera.near = 10;
-		sunLight.shadow.camera.far = 70;
-		sunLight.shadow.camera.left = -20;
-		sunLight.shadow.camera.right = 20;
-		sunLight.shadow.camera.top = 20;
-		sunLight.shadow.camera.bottom = -20;
-		sunLight.shadow.bias = -5e-4;
+		sunLight.shadow.camera.far = 140;
+		sunLight.shadow.camera.left = -40;
+		sunLight.shadow.camera.right = 40;
+		sunLight.shadow.camera.top = 40;
+		sunLight.shadow.camera.bottom = -40;
+		sunLight.shadow.bias = -4e-4;
 		scene.add(sunLight);
-		const fillLight = new DirectionalLight("#93C5FD", .6);
-		fillLight.position.set(-18, 16, -14);
+		const fillLight = new DirectionalLight("#93C5FD", .7);
+		fillLight.position.set(-30, 25, -25);
 		scene.add(fillLight);
-		const interiorAccentLight = new PointLight("#FDE68A", 1.8, 18);
-		interiorAccentLight.position.set(0, 3.2, 0);
-		scene.add(interiorAccentLight);
-		const ground = new Mesh$1(new PlaneGeometry(140, 140), new MeshStandardMaterial({
+		const ground = new Mesh$1(new PlaneGeometry(260, 260), new MeshStandardMaterial({
 			color: "#F1F5F9",
 			roughness: .9,
 			metalness: .05
@@ -14653,127 +14651,64 @@ function Interactive3dTeaser({ height = "440px", className = "" }) {
 		ground.position.y = 0;
 		ground.receiveShadow = true;
 		scene.add(ground);
-		const gridHelper = new GridHelper(70, 35, "#94A3B8", "#E2E8F0");
+		const gridHelper = new GridHelper(140, 70, "#94A3B8", "#E2E8F0");
 		gridHelper.position.y = .01;
 		scene.add(gridHelper);
-		const buildingGroup = new Group();
-		scene.add(buildingGroup);
-		const concreteMat = new MeshStandardMaterial({
-			color: "#E2E8F0",
-			roughness: .55,
-			metalness: .1
-		});
-		const darkSteelMat = new MeshStandardMaterial({
-			color: "#1E293B",
-			roughness: .35,
-			metalness: .75
-		});
-		const timberMat = new MeshStandardMaterial({
-			color: "#D97706",
-			roughness: .7,
-			metalness: .05
-		});
-		const glassMat = new MeshStandardMaterial({
-			color: "#BAE6FD",
-			transparent: true,
-			opacity: .32,
-			roughness: .08,
-			metalness: .1
-		});
-		const coreLightMat = new MeshBasicMaterial({ color: "#FEF08A" });
-		const podium = new Mesh$1(new BoxGeometry(16, .4, 14), concreteMat);
-		podium.position.y = .2;
-		podium.receiveShadow = true;
-		podium.castShadow = true;
-		buildingGroup.add(podium);
-		const l1Glass = new Mesh$1(new BoxGeometry(13, 3.2, 11), glassMat);
-		l1Glass.position.y = 2;
-		buildingGroup.add(l1Glass);
-		[
-			[-6.5, -5.5],
-			[6.5, -5.5],
-			[-6.5, 5.5],
-			[6.5, 5.5],
-			[0, -5.5],
-			[0, 5.5]
-		].forEach(([x, z]) => {
-			const col = new Mesh$1(new CylinderGeometry(.18, .18, 3.2, 16), darkSteelMat);
-			col.position.set(x, 2, z);
-			col.castShadow = true;
-			buildingGroup.add(col);
-		});
-		const core = new Mesh$1(new BoxGeometry(4.5, 7.5, 4.5), timberMat);
-		core.position.set(-1, 4.15, -.5);
-		core.castShadow = true;
-		core.receiveShadow = true;
-		buildingGroup.add(core);
-		const ribbon = new Mesh$1(new BoxGeometry(4.6, .25, 4.6), coreLightMat);
-		ribbon.position.set(-1, 3.6, -.5);
-		buildingGroup.add(ribbon);
-		const l2Slab = new Mesh$1(new BoxGeometry(17, .4, 13), concreteMat);
-		l2Slab.position.set(.8, 3.8, 0);
-		l2Slab.castShadow = true;
-		l2Slab.receiveShadow = true;
-		buildingGroup.add(l2Slab);
-		const l2Glass = new Mesh$1(new BoxGeometry(11, 3.4, 9.5), glassMat);
-		l2Glass.position.set(1.5, 5.7, 0);
-		buildingGroup.add(l2Glass);
-		const roof = new Mesh$1(new BoxGeometry(18.5, .35, 14.5), darkSteelMat);
-		roof.position.set(1.5, 7.6, 0);
-		roof.castShadow = true;
-		buildingGroup.add(roof);
-		for (let l = 0; l < 6; l++) {
-			const louver = new Mesh$1(new BoxGeometry(.1, .15, 9.2), darkSteelMat);
-			louver.position.set(7.1, 4.5 + l * .5, 0);
-			buildingGroup.add(louver);
-		}
-		const railing = new Mesh$1(new BoxGeometry(5, .9, .08), glassMat);
-		railing.position.set(-5.5, 4.45, 6.2);
-		buildingGroup.add(railing);
-		const pool = new Mesh$1(new BoxGeometry(7, .1, 10), new MeshStandardMaterial({
-			color: "#38BDF8",
-			roughness: .1,
-			metalness: .9
-		}));
-		pool.position.set(6.5, .05, 5.5);
-		scene.add(pool);
-		[
-			[
-				-10,
-				0,
-				7
-			],
-			[
-				-12,
-				0,
-				4
-			],
-			[
-				11,
-				0,
-				-8
-			],
-			[
-				13,
-				0,
-				-5
-			]
-		].forEach(([x, y, z]) => {
-			const trunk = new Mesh$1(new CylinderGeometry(.12, .15, 1.2, 8), new MeshStandardMaterial({ color: "#78350F" }));
-			trunk.position.set(x, .6, z);
-			scene.add(trunk);
-			const foliage = new Mesh$1(new ConeGeometry(1.1, 2.4, 8), new MeshStandardMaterial({
-				color: "#15803D",
-				roughness: .8
-			}));
-			foliage.position.set(x, 2.2, z);
-			foliage.castShadow = true;
-			scene.add(foliage);
-		});
 		const dracoLoader = new DRACOLoader();
 		dracoLoader.setDecoderPath("/draco/");
 		const gltfLoader = new GLTFLoader();
 		gltfLoader.setDRACOLoader(dracoLoader);
+		const villaGroup = new Group();
+		scene.add(villaGroup);
+		const wallMat = new MeshStandardMaterial({
+			color: "#F8FAFC",
+			roughness: .65,
+			metalness: .05
+		});
+		const darkSteelMat = new MeshStandardMaterial({
+			color: "#1E293B",
+			roughness: .35,
+			metalness: .8
+		});
+		const architecturalGlassMat = new MeshStandardMaterial({
+			color: "#BAE6FD",
+			transparent: true,
+			opacity: .38,
+			roughness: .08,
+			metalness: .2
+		});
+		const sidewalkMat = new MeshStandardMaterial({
+			color: "#E2E8F0",
+			roughness: .55,
+			metalness: .08
+		});
+		const lushGrassMat = new MeshStandardMaterial({
+			color: "#22C55E",
+			roughness: .85,
+			metalness: .02
+		});
+		gltfLoader.load("/villa_project3.glb", (gltf) => {
+			const villaModel = gltf.scene;
+			const box = new Box3().setFromObject(villaModel);
+			const center = new Vector3();
+			box.getCenter(center);
+			villaModel.position.x -= center.x;
+			villaModel.position.y -= box.min.y;
+			villaModel.position.z -= center.z;
+			villaModel.traverse((child) => {
+				if (child.isMesh) {
+					child.receiveShadow = true;
+					child.castShadow = true;
+					const matName = (child.material?.name || "").toLowerCase();
+					if (matName.includes("wall") || matName.includes("clay") || matName.includes("white") || matName.includes("sugarloaf")) child.material = wallMat;
+					else if (matName.includes("door") || matName.includes("glass") || matName.includes("window")) child.material = architecturalGlassMat;
+					else if (matName.includes("black") || matName.includes("steel") || matName.includes("metal") || matName.includes("frame") || matName.includes("2143567644")) child.material = darkSteelMat;
+					else if (matName.includes("sidewalk") || matName.includes("porcelain")) child.material = sidewalkMat;
+					else if (matName.includes("grass")) child.material = lushGrassMat;
+				}
+			});
+			villaGroup.add(villaModel);
+		}, void 0, (err) => console.warn("Villa Project 3 load notice:", err));
 		const personGroup = new Group();
 		scene.add(personGroup);
 		let personMixer = null;
@@ -14799,14 +14734,14 @@ function Interactive3dTeaser({ height = "440px", className = "" }) {
 			}
 		}, void 0, (err) => console.warn("Professional character load notice:", err));
 		const walkPath = new CatmullRomCurve3([
-			new Vector3(-5.2, .4, 3.8),
-			new Vector3(-1, .4, 3.2),
-			new Vector3(3, .4, 2.2),
-			new Vector3(5.2, .4, -.5),
-			new Vector3(3.5, .4, -3.5),
-			new Vector3(-1.5, .4, -4),
-			new Vector3(-5, .4, -2.5),
-			new Vector3(-6, .4, 1)
+			new Vector3(-5.5, .05, 30),
+			new Vector3(-5.5, .05, 20),
+			new Vector3(-5.5, .05, 12),
+			new Vector3(-2, .05, 10.5),
+			new Vector3(2.5, .05, 12),
+			new Vector3(5, .05, 18),
+			new Vector3(1, .05, 26),
+			new Vector3(-3, .05, 30)
 		], true);
 		const droneGroup = new Group();
 		scene.add(droneGroup);
@@ -14838,38 +14773,15 @@ function Interactive3dTeaser({ height = "440px", className = "" }) {
 		droneStrobe.position.set(0, -.15, 0);
 		droneGroup.add(droneStrobe);
 		const droneFlightPath = new CatmullRomCurve3([
-			new Vector3(13, 10.2, 11.5),
-			new Vector3(0, 11, 14),
-			new Vector3(-12.5, 10.5, 11),
-			new Vector3(-14.5, 10.8, -1),
-			new Vector3(-12, 11.2, -12.5),
-			new Vector3(1, 11.5, -14),
-			new Vector3(13.5, 10.8, -11),
-			new Vector3(15, 10.2, .5)
+			new Vector3(20, 16, 32),
+			new Vector3(0, 17, 38),
+			new Vector3(-22, 16.5, 28),
+			new Vector3(-26, 17.5, -5),
+			new Vector3(-20, 16.8, -40),
+			new Vector3(0, 18, -45),
+			new Vector3(20, 17, -32),
+			new Vector3(24, 16.2, 5)
 		], true);
-		const carGroup = new Group();
-		buildingGroup.add(carGroup);
-		gltfLoader.load("/ferrari.glb", (gltf) => {
-			const carModel = gltf.scene;
-			carModel.traverse((child) => {
-				if (child.isMesh) {
-					child.castShadow = true;
-					child.receiveShadow = true;
-				}
-			});
-			const carBox = new Box3().setFromObject(carModel);
-			const carCenter = new Vector3();
-			carBox.getCenter(carCenter);
-			carModel.position.sub(carCenter);
-			const carSize = new Vector3();
-			carBox.getSize(carSize);
-			const carScale = 4.4 / Math.max(carSize.x, carSize.z);
-			carModel.scale.set(carScale, carScale, carScale);
-			carModel.position.y += carSize.y * carScale / 2;
-			carGroup.add(carModel);
-			carGroup.position.set(10.5, 0, 7);
-			carGroup.rotation.y = -Math.PI / 4.5;
-		}, void 0, (err) => console.warn("Car model load notice:", err));
 		let lastTime = performance.now();
 		let personProgress = 0;
 		let droneProgress = 0;
@@ -14879,7 +14791,7 @@ function Interactive3dTeaser({ height = "440px", className = "" }) {
 			lastTime = now;
 			const time = now * .001;
 			if (personMixer) personMixer.update(delta);
-			personProgress = (personProgress + delta * .026) % 1;
+			personProgress = (personProgress + delta * .024) % 1;
 			const personPos = walkPath.getPointAt(personProgress);
 			const personTangent = walkPath.getTangentAt(personProgress).normalize();
 			personGroup.position.set(personPos.x, personPos.y, personPos.z);
@@ -14890,7 +14802,7 @@ function Interactive3dTeaser({ height = "440px", className = "" }) {
 				const name = child.name.toLowerCase();
 				if (name.includes("prop") || name.includes("rotor") || name.includes("fan") || name.includes("blade")) child.rotation.y += .8;
 			});
-			droneProgress = (droneProgress + delta * .035) % 1;
+			droneProgress = (droneProgress + delta * .032) % 1;
 			const dronePos = droneFlightPath.getPointAt(droneProgress);
 			const droneTangent = droneFlightPath.getTangentAt(droneProgress).normalize();
 			dronePos.y += Math.sin(time * 3) * .12;
@@ -14901,18 +14813,38 @@ function Interactive3dTeaser({ height = "440px", className = "" }) {
 			droneGroup.rotation.x += Math.sin(time * 2.5) * .03;
 			droneStrobe.intensity = 1.4 + Math.sin(time * 8) * .8;
 			const mode = stateRef.current.cameraMode;
-			if (mode === "drone") {
+			if (stateRef.current.isSwitching) {
+				stateRef.current.isSwitching = false;
+				if (mode === "drone") {
+					const fwd = droneTangent.clone().normalize();
+					camera.position.copy(dronePos).sub(fwd.clone().multiplyScalar(4.5)).add(new Vector3(0, 2.2, 0));
+					const camLook = dronePos.clone().add(fwd.clone().multiplyScalar(6)).sub(new Vector3(0, 1.5, 0));
+					camera.lookAt(camLook);
+					controls.enabled = false;
+				} else if (mode === "person") {
+					const fwd = personTangent.clone().normalize();
+					camera.position.copy(personGroup.position).sub(fwd.clone().multiplyScalar(3.2)).add(new Vector3(0, 1.9, 0));
+					const camLook = personGroup.position.clone().add(fwd.clone().multiplyScalar(4.5)).add(new Vector3(0, 1.4, 0));
+					camera.lookAt(camLook);
+					controls.enabled = false;
+				} else if (mode === "orbit") {
+					camera.position.set(28, 20, 36);
+					controls.target.set(0, 3.5, 0);
+					controls.enabled = true;
+					controls.update();
+				}
+			} else if (mode === "drone") {
 				const fwd = droneTangent.clone().normalize();
-				const camTargetPos = dronePos.clone().sub(fwd.clone().multiplyScalar(4.2)).add(new Vector3(0, 1.8, 0));
-				camera.position.lerp(camTargetPos, .08);
+				const camTargetPos = dronePos.clone().sub(fwd.clone().multiplyScalar(4.5)).add(new Vector3(0, 2.2, 0));
+				camera.position.lerp(camTargetPos, .12);
 				const camLookTarget = dronePos.clone().add(fwd.clone().multiplyScalar(6)).sub(new Vector3(0, 1.5, 0));
 				camera.lookAt(camLookTarget);
 				controls.enabled = false;
 			} else if (mode === "person") {
 				const fwd = personTangent.clone().normalize();
-				const camTargetPos = personGroup.position.clone().sub(fwd.clone().multiplyScalar(3.5)).add(new Vector3(0, 2, 0));
-				camera.position.lerp(camTargetPos, .08);
-				const camLookTarget = personGroup.position.clone().add(fwd.clone().multiplyScalar(4)).add(new Vector3(0, 1.4, 0));
+				const camTargetPos = personGroup.position.clone().sub(fwd.clone().multiplyScalar(3.2)).add(new Vector3(0, 1.9, 0));
+				camera.position.lerp(camTargetPos, .12);
+				const camLookTarget = personGroup.position.clone().add(fwd.clone().multiplyScalar(4.5)).add(new Vector3(0, 1.4, 0));
 				camera.lookAt(camLookTarget);
 				controls.enabled = false;
 			} else {
@@ -14960,16 +14892,12 @@ function Interactive3dTeaser({ height = "440px", className = "" }) {
 	const setMode = (mode) => {
 		setCameraMode(mode);
 		stateRef.current.cameraMode = mode;
-		if (mode === "orbit" && stateRef.current.camera && stateRef.current.controls) {
-			stateRef.current.camera.position.set(19, 14, 23);
-			stateRef.current.controls.target.set(0, 3.5, 0);
-			stateRef.current.controls.update();
-		}
+		stateRef.current.isSwitching = true;
 	};
 	const resetCamera = () => {
 		setMode("orbit");
 		if (stateRef.current.camera && stateRef.current.controls) {
-			stateRef.current.camera.position.set(19, 14, 23);
+			stateRef.current.camera.position.set(28, 20, 36);
 			stateRef.current.controls.target.set(0, 3.5, 0);
 			stateRef.current.controls.update();
 		}
@@ -14986,26 +14914,11 @@ function Interactive3dTeaser({ height = "440px", className = "" }) {
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 				className: "absolute top-3 left-3 right-3 flex items-center justify-between pointer-events-none z-10 gap-2",
 				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/90 backdrop-blur-md border border-zinc-200/90 shadow-2xs pointer-events-auto",
-					children: [
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "w-2 h-2 rounded-full bg-emerald-500 animate-pulse" }),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-							className: "text-[11px] font-bold font-mono text-zinc-800",
-							children: "Live WebGL 3D Engine"
-						}),
-						cameraMode === "drone" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-							className: "hidden sm:inline-flex items-center gap-1 text-[10px] text-cyan-700 bg-cyan-50 font-mono font-bold px-1.5 py-0.5 rounded border border-cyan-200",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Radio, { className: "h-3 w-3 animate-pulse text-cyan-600" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Drone Cam POV" })]
-						}),
-						cameraMode === "person" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-							className: "hidden sm:inline-flex items-center gap-1 text-[10px] text-blue-700 bg-blue-50 font-mono font-bold px-1.5 py-0.5 rounded border border-blue-200",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(User, { className: "h-3 w-3 text-blue-600" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Person Walk POV" })]
-						}),
-						cameraMode === "orbit" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-							className: "hidden sm:inline-block text-[10px] text-zinc-400 font-mono",
-							children: "• 60 FPS"
-						})
-					]
+					className: "flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/90 backdrop-blur-md border border-zinc-200/80 shadow-2xs pointer-events-auto",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "w-2 h-2 rounded-full bg-blue-600 animate-pulse" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: "text-xs font-semibold text-zinc-800",
+						children: "Interactive 3D"
+					})]
 				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 					className: "flex items-center gap-1.5 p-1 rounded-xl bg-white/90 backdrop-blur-md border border-zinc-200/90 shadow-2xs pointer-events-auto",
 					children: [
@@ -15015,32 +14928,23 @@ function Interactive3dTeaser({ height = "440px", className = "" }) {
 								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 									type: "button",
 									onClick: () => setMode("orbit"),
-									className: `px-2 py-1 rounded-md transition cursor-pointer flex items-center gap-1 ${cameraMode === "orbit" ? "bg-white text-zinc-950 shadow-2xs font-bold" : "text-zinc-600 hover:text-zinc-950"}`,
-									title: "Free 360° Orbit Camera",
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Compass, { className: "h-3.5 w-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-										className: "hidden md:inline",
-										children: "Orbit 360°"
-									})]
+									className: `px-2.5 py-1 rounded-md transition cursor-pointer flex items-center gap-1.5 ${cameraMode === "orbit" ? "bg-white text-zinc-950 shadow-2xs font-bold" : "text-zinc-600 hover:text-zinc-950"}`,
+									title: "360° Free Orbit View",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Compass, { className: "h-3.5 w-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Orbit 360°" })]
 								}),
 								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 									type: "button",
 									onClick: () => setMode("drone"),
-									className: `px-2 py-1 rounded-md transition cursor-pointer flex items-center gap-1 ${cameraMode === "drone" ? "bg-cyan-600 text-white shadow-2xs font-bold" : "text-zinc-600 hover:text-cyan-700"}`,
-									title: "Follow Drone Aerial POV",
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Radio, { className: "h-3.5 w-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-										className: "hidden md:inline",
-										children: "Drone POV"
-									})]
+									className: `px-2.5 py-1 rounded-md transition cursor-pointer flex items-center gap-1.5 ${cameraMode === "drone" ? "bg-cyan-600 text-white shadow-2xs font-bold" : "text-zinc-600 hover:text-cyan-700"}`,
+									title: "Aerial Drone View",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Radio, { className: "h-3.5 w-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Aerial Drone" })]
 								}),
 								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 									type: "button",
 									onClick: () => setMode("person"),
-									className: `px-2 py-1 rounded-md transition cursor-pointer flex items-center gap-1 ${cameraMode === "person" ? "bg-blue-600 text-white shadow-2xs font-bold" : "text-zinc-600 hover:text-blue-700"}`,
-									title: "Follow Walking Professional Person POV",
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(User, { className: "h-3.5 w-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-										className: "hidden md:inline",
-										children: "Person POV"
-									})]
+									className: `px-2.5 py-1 rounded-md transition cursor-pointer flex items-center gap-1.5 ${cameraMode === "person" ? "bg-blue-600 text-white shadow-2xs font-bold" : "text-zinc-600 hover:text-blue-700"}`,
+									title: "Third-Person Walkthrough",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(User, { className: "h-3.5 w-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Walkthrough" })]
 								})
 							]
 						}),
@@ -15052,7 +14956,7 @@ function Interactive3dTeaser({ height = "440px", className = "" }) {
 							title: "Toggle CAD Blueprint Wireframe",
 							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Layers, { className: "h-3.5 w-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 								className: "hidden sm:inline",
-								children: isWireframe ? "CAD Wireframe" : "Shaded PBR"
+								children: isWireframe ? "Wireframe" : "Shaded PBR"
 							})]
 						}),
 						cameraMode === "orbit" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
@@ -15073,25 +14977,8 @@ function Interactive3dTeaser({ height = "440px", className = "" }) {
 				})]
 			}),
 			!hasInteracted && cameraMode === "orbit" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-				className: "absolute bottom-4 left-1/2 -translate-x-1/2 pointer-events-none z-10 animate-bounce",
-				children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-zinc-900/85 backdrop-blur-md text-white text-[11px] font-medium shadow-lg",
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Sparkles, { className: "h-3.5 w-3.5 text-blue-400" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Click & Drag to Orbit 360° • Switch to Drone or Person POV above" })]
-				})
-			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: "absolute bottom-3 right-3 pointer-events-none z-10 hidden sm:flex items-center gap-2.5 text-[10px] font-mono text-zinc-600 bg-white/85 backdrop-blur-xs px-3 py-1.5 rounded-xl border border-zinc-200/80 shadow-2xs",
-				children: [
-					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "flex items-center gap-1 text-blue-600 font-bold",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleCheck, { className: "h-3.5 w-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Interactive Spatial Walkthrough" })]
-					}),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-						className: "text-zinc-300",
-						children: "•"
-					}),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "1:1 Scale CAD / BIM" })
-				]
+				className: "absolute bottom-3 right-3 pointer-events-none z-10 flex items-center gap-2 text-[11px] font-medium text-zinc-500 bg-white/90 backdrop-blur-md px-3 py-1.5 rounded-xl border border-zinc-200/80 shadow-xs transition-opacity duration-300",
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Drag to orbit • Scroll to zoom" })
 			})
 		]
 	});
@@ -15119,7 +15006,7 @@ function Hero$1() {
 	const showcaseScale = useTransform(smoothProgress, [0, 1], [.99, 1.01]);
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
 		ref: containerRef,
-		className: "relative w-full min-h-fit pt-2 sm:pt-3 md:pt-4 pb-8 sm:pb-12 px-5 sm:px-8 md:px-12 lg:px-16 overflow-hidden bg-gradient-to-b from-[#F8F9FD] via-[#FFFFFF] to-[#F8F9FA] text-zinc-900 flex flex-col items-center justify-center font-sans border-b border-zinc-200/80",
+		className: "relative w-full min-h-fit pt-1 sm:pt-2 pb-6 sm:pb-10 px-4 sm:px-6 md:px-10 lg:px-14 overflow-hidden bg-gradient-to-b from-[#F8F9FD] via-[#FFFFFF] to-[#F8F9FA] text-zinc-900 flex flex-col items-center justify-center font-sans border-b border-zinc-200/80",
 		"aria-labelledby": "intro-heading",
 		children: [
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(motion.div, {
@@ -15214,7 +15101,7 @@ function Hero$1() {
 								1
 							]
 						},
-						className: "mt-6 sm:mt-7 text-base sm:text-lg md:text-xl text-zinc-600 max-w-xl mx-auto leading-relaxed font-normal [text-wrap:balance]",
+						className: "mt-3.5 sm:mt-4 text-base sm:text-lg text-zinc-600 max-w-xl mx-auto leading-relaxed font-normal [text-wrap:balance]",
 						children: [
 							"Manage project files, drawings, plans, and 3D models",
 							" ",
@@ -15244,10 +15131,10 @@ function Hero$1() {
 								1
 							]
 						},
-						className: "mt-7 sm:mt-8 inline-flex items-center gap-3 px-4 py-2 sm:px-5 sm:py-2.5 rounded-2xl bg-white/85 backdrop-blur-xl border border-blue-200/80 hover:border-blue-300 ring-1 ring-blue-500/10 hover:ring-blue-500/25 shadow-[0_8px_30px_rgba(59,130,246,0.08),0_2px_8px_rgba(0,0,0,0.04)] hover:shadow-[0_14px_36px_rgba(59,130,246,0.16),0_4px_12px_rgba(0,0,0,0.06)] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99] transition-all duration-300 group cursor-default",
+						className: "mt-3 sm:mt-3.5 inline-flex items-center gap-2.5 px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-2xl bg-white/85 backdrop-blur-xl border border-blue-200/80 hover:border-blue-300 ring-1 ring-blue-500/10 shadow-xs hover:-translate-y-0.5 transition-all duration-300 group cursor-default",
 						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-							className: "p-2 rounded-xl bg-gradient-to-br from-blue-50 via-indigo-50/70 to-blue-100/40 text-blue-600 border border-blue-200/70 shadow-2xs group-hover:scale-105 transition-transform duration-300 shrink-0",
-							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Layers, { className: "h-4 w-4" })
+							className: "p-1.5 rounded-xl bg-gradient-to-br from-blue-50 to-indigo-50 text-blue-600 border border-blue-200/70 shadow-2xs group-hover:scale-105 transition-transform duration-300 shrink-0",
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Layers, { className: "h-3.5 w-3.5" })
 						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 							className: "text-left",
 							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
@@ -15260,7 +15147,7 @@ function Hero$1() {
 									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse" }), "Live Engine"]
 								})]
 							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-								className: "text-[11px] sm:text-xs text-zinc-500 mt-0.5 leading-normal",
+								className: "text-[11px] text-zinc-500 leading-tight",
 								children: "Keep asset information organized & accessible"
 							})]
 						})]
@@ -15285,12 +15172,12 @@ function Hero$1() {
 								1
 							]
 						},
-						className: "mt-7 sm:mt-8 flex flex-col items-center w-full sm:w-auto",
+						className: "mt-4 sm:mt-4.5 flex flex-col items-center w-full sm:w-auto",
 						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "flex flex-wrap items-center justify-center gap-3.5 w-full sm:w-auto",
+							className: "flex flex-wrap items-center justify-center gap-3 w-full sm:w-auto",
 							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Link$1, {
 								to: "/register?tier=Standard&currency=INR&billing=monthly",
-								className: "group relative w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm tracking-wide shadow-md shadow-blue-600/20 active:scale-[0.98] transition-all duration-200 cursor-pointer",
+								className: "group relative w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm tracking-wide shadow-md shadow-blue-600/20 active:scale-[0.98] transition-all duration-200 cursor-pointer",
 								children: [
 									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Sparkles, { className: "h-4 w-4 text-blue-200 group-hover:rotate-12 transition-transform" }),
 									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Claim 1,500 Free Credits" }),
@@ -15302,11 +15189,11 @@ function Hero$1() {
 									e.preventDefault();
 									document.getElementById("pricing")?.scrollIntoView({ behavior: "smooth" });
 								},
-								className: "w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-white hover:bg-zinc-50 text-zinc-800 border border-zinc-200 hover:border-zinc-300 font-semibold text-sm shadow-2xs transition-all duration-200 active:scale-[0.98] cursor-pointer",
+								className: "w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-white hover:bg-zinc-50 text-zinc-800 border border-zinc-200 hover:border-zinc-300 font-semibold text-sm shadow-2xs transition-all duration-200 active:scale-[0.98] cursor-pointer",
 								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "View Pricing" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChevronRight, { className: "h-4 w-4 text-zinc-500" })]
 							})]
 						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-							className: "mt-3.5 px-3 py-1.5 rounded-xl bg-blue-50/70 border border-blue-200/60 max-w-lg text-center",
+							className: "mt-2.5 px-3 py-1 rounded-xl bg-blue-50/70 border border-blue-200/60 max-w-lg text-center",
 							children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
 								className: "text-[11px] sm:text-xs text-zinc-600 font-medium leading-relaxed",
 								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
@@ -15343,102 +15230,81 @@ function Hero$1() {
 						1
 					]
 				},
-				className: "relative mt-5 sm:mt-6 w-full max-w-6xl mx-auto z-10",
+				className: "relative mt-3.5 sm:mt-4 w-full max-w-6xl mx-auto z-10",
 				children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "rounded-3xl bg-white/95 border border-zinc-200/90 shadow-[0_24px_60px_-15px_rgba(0,0,0,0.06)] backdrop-blur-xl p-3.5 sm:p-5 pt-3 sm:pt-3.5 overflow-hidden",
-					children: [
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "flex items-center justify-between pb-3 border-b border-zinc-100 text-xs",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: "flex items-center gap-2",
+					className: "rounded-3xl bg-white/95 border border-zinc-200/90 shadow-[0_24px_60px_-15px_rgba(0,0,0,0.06)] backdrop-blur-xl p-3 sm:p-4 overflow-hidden",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+						id: "demo",
+						className: "scroll-mt-24",
+						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Interactive3dTeaser, { height: "440px" })
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "grid grid-cols-1 md:grid-cols-3 gap-3.5 pt-3.5 sm:pt-4 text-left",
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "p-3.5 sm:p-4 rounded-2xl bg-zinc-50/80 hover:bg-white border border-zinc-200/70 hover:border-blue-300 shadow-2xs hover:shadow-md hover:-translate-y-1 transition-all duration-300 space-y-1.5 group cursor-default",
 								children: [
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "w-2.5 h-2.5 rounded-full bg-zinc-300" }),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "w-2.5 h-2.5 rounded-full bg-zinc-300" }),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "w-2.5 h-2.5 rounded-full bg-zinc-300" }),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-										className: "ml-2 text-[11px] font-mono text-zinc-400 hidden sm:inline",
-										children: "invien.prancevia.com / centralized-platform"
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+										className: "w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shadow-2xs group-hover:scale-105 transition-transform",
+										children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FolderKanban, { className: "h-4 w-4" })
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", {
+										className: "text-xs sm:text-sm font-bold text-zinc-900 tracking-tight group-hover:text-blue-600 transition-colors",
+										children: "Project Files & Drawings"
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+										className: "text-[11px] text-zinc-500 leading-relaxed",
+										children: "CAD drawings, PDF architectural floor plans, blueprints, and revisions organized in structured project environments."
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										className: "pt-1 flex items-center gap-1.5 text-[10px] font-mono text-zinc-600 font-semibold",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleCheck, { className: "h-3 w-3 text-emerald-600" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Centralized Version Control" })]
 									})
 								]
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: "flex items-center gap-2 text-[11px] font-mono text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2.5 py-0.5 rounded-full font-semibold",
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Unified Studio Workspace" })]
-							})]
-						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-							id: "demo",
-							className: "mt-4 mb-4 scroll-mt-24",
-							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Interactive3dTeaser, { height: "440px" })
-						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "grid grid-cols-1 md:grid-cols-3 gap-3.5 pt-3.5 sm:pt-4 text-left",
-							children: [
-								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-									className: "p-3.5 sm:p-4 rounded-2xl bg-zinc-50/80 hover:bg-white border border-zinc-200/70 hover:border-blue-300 shadow-2xs hover:shadow-md hover:-translate-y-1 transition-all duration-300 space-y-1.5 group cursor-default",
-									children: [
-										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-											className: "w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shadow-2xs group-hover:scale-105 transition-transform",
-											children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FolderKanban, { className: "h-4 w-4" })
-										}),
-										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", {
-											className: "text-xs sm:text-sm font-bold text-zinc-900 tracking-tight group-hover:text-blue-600 transition-colors",
-											children: "Project Files & Drawings"
-										}),
-										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-											className: "text-[11px] text-zinc-500 leading-relaxed",
-											children: "CAD drawings, PDF architectural floor plans, blueprints, and revisions organized in structured project environments."
-										}),
-										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-											className: "pt-1 flex items-center gap-1.5 text-[10px] font-mono text-zinc-600 font-semibold",
-											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleCheck, { className: "h-3 w-3 text-emerald-600" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Centralized Version Control" })]
-										})
-									]
-								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-									className: "p-3.5 sm:p-4 rounded-2xl bg-zinc-50/80 hover:bg-white border border-zinc-200/70 hover:border-amber-300 shadow-2xs hover:shadow-md hover:-translate-y-1 transition-all duration-300 space-y-1.5 group cursor-default",
-									children: [
-										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-											className: "w-8 h-8 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center shadow-2xs group-hover:scale-105 transition-transform",
-											children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Box, { className: "h-4 w-4" })
-										}),
-										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", {
-											className: "text-xs sm:text-sm font-bold text-zinc-900 tracking-tight group-hover:text-amber-700 transition-colors",
-											children: "3D Models & Walkthroughs"
-										}),
-										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-											className: "text-[11px] text-zinc-500 leading-relaxed",
-											children: "1:1 scale FBX and GLB spatial walkthroughs with real-time inspection, high-speed streaming, and AR marker targets."
-										}),
-										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-											className: "pt-1 flex items-center gap-1.5 text-[10px] font-mono text-zinc-600 font-semibold",
-											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleCheck, { className: "h-3 w-3 text-emerald-600" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Zero Client RAM Overhead" })]
-										})
-									]
-								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-									className: "p-3.5 sm:p-4 rounded-2xl bg-zinc-50/80 hover:bg-white border border-zinc-200/70 hover:border-emerald-300 shadow-2xs hover:shadow-md hover:-translate-y-1 transition-all duration-300 space-y-1.5 group cursor-default",
-									children: [
-										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-											className: "w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shadow-2xs group-hover:scale-105 transition-transform",
-											children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ShieldCheck, { className: "h-4 w-4" })
-										}),
-										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", {
-											className: "text-xs sm:text-sm font-bold text-zinc-900 tracking-tight group-hover:text-emerald-700 transition-colors",
-											children: "Organized & Accessible Assets"
-										}),
-										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-											className: "text-[11px] text-zinc-500 leading-relaxed",
-											children: "Granular client permissions, instant stakeholder access, encrypted storage, and real-time usage telemetry."
-										}),
-										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-											className: "pt-1 flex items-center gap-1.5 text-[10px] font-mono text-zinc-600 font-semibold",
-											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleCheck, { className: "h-3 w-3 text-emerald-600" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Accessible Anywhere, Anytime" })]
-										})
-									]
-								})
-							]
-						})
-					]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "p-3.5 sm:p-4 rounded-2xl bg-zinc-50/80 hover:bg-white border border-zinc-200/70 hover:border-amber-300 shadow-2xs hover:shadow-md hover:-translate-y-1 transition-all duration-300 space-y-1.5 group cursor-default",
+								children: [
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+										className: "w-8 h-8 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center shadow-2xs group-hover:scale-105 transition-transform",
+										children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Box, { className: "h-4 w-4" })
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", {
+										className: "text-xs sm:text-sm font-bold text-zinc-900 tracking-tight group-hover:text-amber-700 transition-colors",
+										children: "3D Models & Walkthroughs"
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+										className: "text-[11px] text-zinc-500 leading-relaxed",
+										children: "1:1 scale FBX and GLB spatial walkthroughs with real-time inspection, high-speed streaming, and AR marker targets."
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										className: "pt-1 flex items-center gap-1.5 text-[10px] font-mono text-zinc-600 font-semibold",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleCheck, { className: "h-3 w-3 text-emerald-600" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Zero Client RAM Overhead" })]
+									})
+								]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "p-3.5 sm:p-4 rounded-2xl bg-zinc-50/80 hover:bg-white border border-zinc-200/70 hover:border-emerald-300 shadow-2xs hover:shadow-md hover:-translate-y-1 transition-all duration-300 space-y-1.5 group cursor-default",
+								children: [
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+										className: "w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shadow-2xs group-hover:scale-105 transition-transform",
+										children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ShieldCheck, { className: "h-4 w-4" })
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", {
+										className: "text-xs sm:text-sm font-bold text-zinc-900 tracking-tight group-hover:text-emerald-700 transition-colors",
+										children: "Organized & Accessible Assets"
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+										className: "text-[11px] text-zinc-500 leading-relaxed",
+										children: "Granular client permissions, instant stakeholder access, encrypted storage, and real-time usage telemetry."
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										className: "pt-1 flex items-center gap-1.5 text-[10px] font-mono text-zinc-600 font-semibold",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleCheck, { className: "h-3 w-3 text-emerald-600" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Accessible Anywhere, Anytime" })]
+									})
+								]
+							})
+						]
+					})]
 				})
 			})
 		]
