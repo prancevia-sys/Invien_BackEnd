@@ -14785,7 +14785,7 @@ function Interactive3dTeaser({ height = "440px", className = "" }) {
 					child.receiveShadow = true;
 				}
 			});
-			businessmanModel.rotation.y = Math.PI;
+			businessmanModel.rotation.y = 0;
 			businessmanModel.scale.set(.95, .95, .95);
 			personGroup.add(businessmanModel);
 			if (gltf.animations && gltf.animations.length > 0) {
