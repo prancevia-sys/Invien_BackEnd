@@ -20,7 +20,7 @@ yarn-debug.log*
 yarn-error.log*
 
 # Build/Dist output
-dist/
+# dist/ is included so Hostinger Node.js can serve the production React app
 build/
 
 # IDE / Editor folders

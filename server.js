@@ -33,8 +33,16 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 // ------------------ Static Frontend Files ------------------
-// Serve static assets from 'dist' or root if present
-app.use(express.static(path.join(__dirname, "dist")));
+const distDir = path.resolve(__dirname, "dist");
+const publicHtmlDir = path.resolve(__dirname, "..", "public_html");
+
+// Serve static assets from 'dist', '../public_html', or current directory
+if (fs.existsSync(distDir)) {
+  app.use(express.static(distDir));
+}
+if (fs.existsSync(publicHtmlDir)) {
+  app.use(express.static(publicHtmlDir));
+}
 app.use(express.static(__dirname));
 
 // ------------------ API Routes ------------------
@@ -45,17 +53,21 @@ app.get("/api/health", (req, res) => {
 });
 
 // ------------------ SPA Fallback Routing ------------------
-// Handles React Router deep links (e.g., /main-admin, /about, /service)
+// Handles React Router deep links (e.g., /, /main-admin, /dashboard, etc.)
 app.get("*", (req, res, next) => {
   if (req.path.startsWith("/api/")) {
     return next();
   }
 
-  const distIndex = path.join(__dirname, "dist", "index.html");
+  const distIndex = path.join(distDir, "index.html");
+  const publicHtmlIndex = path.join(publicHtmlDir, "index.html");
   const rootIndex = path.join(__dirname, "index.html");
 
   if (fs.existsSync(distIndex)) {
     return res.sendFile(distIndex);
+  }
+  if (fs.existsSync(publicHtmlIndex)) {
+    return res.sendFile(publicHtmlIndex);
   }
   if (fs.existsSync(rootIndex)) {
     return res.sendFile(rootIndex);
