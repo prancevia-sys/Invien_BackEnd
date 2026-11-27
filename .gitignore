@@ -8,6 +8,8 @@ jspm_packages/
 .env.development.local
 .env.test.local
 .env.production.local
+serviceAccountKey.json
+*firebase-adminsdk*.json
 
 # Google Cloude Storage
 gcs-key.json
@@ -20,7 +22,7 @@ yarn-debug.log*
 yarn-error.log*
 
 # Build/Dist output
-dist/
+# dist/ is included so Hostinger Node.js can serve the production React app
 build/
 
 # IDE / Editor folders
