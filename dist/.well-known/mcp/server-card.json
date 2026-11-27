@@ -1,0 +1,77 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json",
+  "protocolVersion": "2025-11-25",
+  "name": "com.prancevia.invien/spatial-workspace",
+  "title": "Invien Spatial Studio MCP Server",
+  "version": "1.0.0",
+  "description": "Public discovery card for Invien by Prancevia Private Limited. Exposes architectural 3D workspace specifications, subscription plan math (with 18% GST and Welcome Credits), contact channels, and public documentation resources.",
+  "websiteUrl": "https://invien.prancevia.com",
+  "endpoint": "https://invien.prancevia.com/api/mcp",
+  "serverInfo": {
+    "name": "com.prancevia.invien/spatial-workspace",
+    "version": "1.0.0"
+  },
+  "transport": {
+    "type": "streamable-http",
+    "url": "https://invien.prancevia.com/api/mcp"
+  },
+  "icons": [
+    {
+      "src": "https://invien.prancevia.com/Invien_Logo.png",
+      "mimeType": "image/png",
+      "sizes": "512x512"
+    }
+  ],
+  "capabilities": {
+    "tools": {
+      "listChanged": false
+    },
+    "resources": {
+      "subscribe": false,
+      "listChanged": false
+    },
+    "prompts": {
+      "listChanged": false
+    }
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://invien.prancevia.com/api/mcp",
+      "supportedProtocolVersions": [
+        "2025-06-18",
+        "2025-11-25"
+      ]
+    }
+  ],
+  "tools": [
+    {
+      "name": "get_invien_platform_info",
+      "description": "Retrieve Invien platform capabilities, Prancevia Private Limited corporate identifiers (CIN/GSTIN), and public documentation links."
+    },
+    {
+      "name": "list_subscription_plans",
+      "description": "List Starter and Standard studio subscription tiers, cloud vault capacities, collaborative seats, and Welcome Credits policies."
+    },
+    {
+      "name": "calculate_plan_checkout",
+      "description": "Calculate exact checkout subtotal, Invien Credits Wallet coverage, Plan Activation Fee, and 18% GST total payable in INR."
+    },
+    {
+      "name": "get_contact_and_legal_links",
+      "description": "Return machine-readable contact channels (mailto, tel, Nagpur office) along with Terms of Service and Privacy Policy URLs."
+    }
+  ],
+  "resources": [
+    {
+      "uri": "https://invien.prancevia.com/llms.txt",
+      "name": "Invien llms.txt",
+      "mimeType": "text/plain"
+    },
+    {
+      "uri": "https://invien.prancevia.com/index.md",
+      "name": "Invien Homepage Markdown",
+      "mimeType": "text/markdown"
+    }
+  ]
+}

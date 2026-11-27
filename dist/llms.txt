@@ -1,0 +1,30 @@
+# Invien
+
+> Invien (developed by Prancevia Private Limited) is an architectural design intelligence and interactive 3D spatial workspace platform. It connects architectural drawings, BIM assets, real-time 3D walkthroughs, AR visualization, and isolated cloud storage vaults in one studio environment.
+
+## Core Pages
+
+- [Invien Home](https://invien.prancevia.com/): Platform overview, spatial workflow architecture, subscription plans, and FAQs.
+- [About Invien & Prancevia](https://invien.prancevia.com/about): Company mission, engineering leadership in Nagpur, CIN and GST registration details.
+- [Services & Capabilities](https://invien.prancevia.com/service): Real-time 3D streaming, AR mode, CAD/BIM vault isolation, and Unity runtime integration.
+- [Project Workflows](https://invien.prancevia.com/project): End-to-end AECO workflows from 2D CAD sheets to multi-user spatial client reviews.
+- [Invien for Education](https://invien.prancevia.com/education): Academic licenses and student workspace access programs.
+
+## Subscription Plans & Pricing
+
+- **Starter Plan**: Rs. 499/month (or Rs. 4,999/year; $8/month). Includes 5 GB Cloud Asset Storage, 1 Solo Architect Seat, and multi-scene 3D streaming. Eligible verified workspaces receive Welcome Credits (1,600 Credits for Companies, 1,000 Credits for Individuals, valid 65 days; 1 Credit = Rs. 1), covering base rental with a Rs. 10 Plan Activation Fee + 18% GST (Rs. 11.80 total).
+- **Standard Plan**: Rs. 799/month (or Rs. 7,999/year; $14/month). Includes 15 GB Project Cloud Vault, 3 Collaborative Seats, priority 3D streaming, and full AR + BIM workflow support. Eligible verified workspaces using Welcome Credits pay Rs. 20 Plan Activation Fee + 18% GST (Rs. 23.60 total).
+- [Create Studio Account](https://invien.prancevia.com/register): Register a Company or Individual studio workspace.
+- [Sign In](https://invien.prancevia.com/login): Access an existing Invien dashboard.
+
+## Contact & Legal
+
+- [Contact Us](https://invien.prancevia.com/contact): Direct email (`prancevia@gmail.com`), phone (`+91 99213 17282`), and registered office at Wainganga Incubation Foundation, Near Gumgaon Railway Station, Dongargaon, Wardha Road, Nagpur, Maharashtra 441108, India.
+- [Terms of Service](https://invien.prancevia.com/terms): Account responsibilities, IP ownership guarantees (studios retain full ownership of all uploaded 3D/BIM models), and platform SLA.
+- [Privacy Policy](https://invien.prancevia.com/privacy): 256-bit SSL transport encryption, strict tenant-isolated Cloudflare R2 asset storage, and data privacy contact.
+
+## Machine-Readable Resources
+
+- [Homepage Markdown](https://invien.prancevia.com/index.md): Low-token Markdown version of the Invien homepage (also served at `/` when requesting `Accept: text/markdown`).
+- [Sitemap XML](https://invien.prancevia.com/sitemap.xml): Full list of indexable public routes.
+- [MCP Server Card](https://invien.prancevia.com/.well-known/mcp/server-card.json): SEP-1649 machine discovery metadata and HTTP MCP capabilities.

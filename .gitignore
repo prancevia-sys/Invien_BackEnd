@@ -8,6 +8,8 @@ jspm_packages/
 .env.development.local
 .env.test.local
 .env.production.local
+serviceAccountKey.json
+*firebase-adminsdk*.json
 
 # Google Cloude Storage
 gcs-key.json

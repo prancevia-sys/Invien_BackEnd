@@ -1,0 +1,10 @@
+User-agent: *
+Content-Signal: search=yes, ai-input=yes, ai-train=no
+Allow: /
+Disallow: /dashboard
+Disallow: /dashboard/
+Disallow: /main-admin
+Disallow: /main-admin/
+Disallow: /autopay
+
+Sitemap: https://invien.prancevia.com/sitemap.xml

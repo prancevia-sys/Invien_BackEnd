@@ -1,9 +1,51 @@
+# Invien Agent-Ready Routing, Content Negotiation & 404 Enforcement (Apache / LiteSpeed)
+ErrorDocument 404 /404.html
+Options -Indexes
+
+<IfModule mod_mime.c>
+  AddType "text/plain; charset=utf-8" .txt
+  AddType "application/xml; charset=utf-8" .xml
+  AddType "text/markdown; charset=utf-8" .md
+  AddType "application/json; charset=utf-8" .json
+</IfModule>
+
+<IfModule mod_headers.c>
+  <FilesMatch "^(index\.html|index\.md)$">
+    Header set Link "<https://invien.prancevia.com/llms.txt>; rel=\"alternate\"; type=\"text/plain\", <https://invien.prancevia.com/index.md>; rel=\"alternate\"; type=\"text/markdown\", <https://invien.prancevia.com/sitemap.xml>; rel=\"sitemap\"; type=\"application/xml\", <https://invien.prancevia.com/.well-known/mcp/server-card.json>; rel=\"mcp-server-card\"; type=\"application/json\""
+    Header append Vary "Accept"
+  </FilesMatch>
+  <FilesMatch "^llms\.txt$">
+    Header set Content-Type "text/plain; charset=utf-8"
+  </FilesMatch>
+  <FilesMatch "^server-card\.json$">
+    Header set Content-Type "application/json; charset=utf-8"
+    Header set Access-Control-Allow-Origin "*"
+  </FilesMatch>
+</IfModule>
+
 <IfModule mod_rewrite.c>
   RewriteEngine On
   RewriteBase /
+
+  # Serve clean Markdown when AI agents request Accept: text/markdown on homepage
+  RewriteCond %{HTTP:Accept} text/markdown [NC]
+  RewriteRule ^$ /index.md [L,T=text/markdown]
+  RewriteCond %{HTTP:Accept} text/markdown [NC]
+  RewriteRule ^index\.html$ /index.md [L,T=text/markdown]
+
+  # Bypass rewrites for physical static assets, well-known discovery files, and error docs
   RewriteRule ^index\.html$ - [L]
-  RewriteCond %{REQUEST_FILENAME} !-f
-  RewriteCond %{REQUEST_FILENAME} !-d
-  RewriteCond %{REQUEST_FILENAME} !-l
-  RewriteRule . /index.html [L]
+  RewriteRule ^404\.html$ - [L]
+  RewriteRule ^index\.md$ - [L]
+  RewriteCond %{REQUEST_FILENAME} -f [OR]
+  RewriteCond %{REQUEST_FILENAME} -d [OR]
+  RewriteCond %{REQUEST_FILENAME} -l
+  RewriteRule ^ - [L]
+
+  # Whitelist valid React client-side routes for SPA fallback
+  RewriteRule ^(about|service|project|education|contact|terms|privacy|login|register|autopay)(/.*)?$ /index.html [L]
+  RewriteRule ^(dashboard|main-admin)(/.*)?$ /index.html [L]
+
+  # Return a genuine HTTP 404 status for all missing URLs
+  RewriteRule ^ - [R=404,L]
 </IfModule>
