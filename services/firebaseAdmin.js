@@ -207,19 +207,35 @@ async function resolveCompanyIdForUser(decodedUser) {
   const uid = decodedUser.uid;
   const email = String(decodedUser.email || "").trim().toLowerCase();
 
-  const userSnap = await db.collection("users").doc(uid).get();
-  if (userSnap.exists) {
-    const user = userSnap.data() || {};
-    const userCompany = String(user.companyId || user.companyName || "").trim();
-    if (userCompany) return userCompany;
+  // 1. Authoritative check on companies collection by ownerUid or contactEmail/email
+  if (uid) {
+    const byOwnerUid = await db.collection("companies").where("ownerUid", "==", uid).limit(1).get();
+    if (!byOwnerUid.empty) return byOwnerUid.docs[0].id;
   }
 
   if (email) {
+    const byContactEmail = await db.collection("companies").where("contactEmail", "==", email).limit(1).get();
+    if (!byContactEmail.empty) return byContactEmail.docs[0].id;
+
+    const byEmail = await db.collection("companies").where("email", "==", email).limit(1).get();
+    if (!byEmail.empty) return byEmail.docs[0].id;
+
+    // 2. Authoritative check on collaborators/{email}
     const collabSnap = await db.collection("collaborators").doc(email).get();
     if (collabSnap.exists) {
       const collab = collabSnap.data() || {};
       const collabCompany = String(collab.companyId || collab.companyName || "").trim();
       if (collabCompany) return collabCompany;
+    }
+  }
+
+  // 3. Fallback: check users/{uid} ONLY if verified against actual company ownership or collaborator doc
+  const userSnap = await db.collection("users").doc(uid).get();
+  if (userSnap.exists) {
+    const user = userSnap.data() || {};
+    const candidateCompany = String(user.companyId || user.companyName || "").trim();
+    if (candidateCompany && (await isUserAuthorizedForCompany(decodedUser, candidateCompany))) {
+      return candidateCompany;
     }
   }
 
@@ -235,33 +251,24 @@ async function isUserAuthorizedForCompany(decodedUser, companyId) {
   const uid = decodedUser.uid;
   const email = String(decodedUser.email || "").trim().toLowerCase();
 
-  const reads = [
-    db.collection("companies").doc(cleanCompanyId).get(),
-    db.collection("users").doc(uid).get(),
-  ];
+  const reads = [db.collection("companies").doc(cleanCompanyId).get()];
   if (email) {
     reads.push(db.collection("collaborators").doc(email).get());
   }
 
-  const [compSnap, userSnap, collabSnap] = await Promise.all(reads);
+  const [compSnap, collabSnap] = await Promise.all(reads);
 
   if (compSnap.exists) {
     const comp = compSnap.data() || {};
-    const compEmail = String(comp.adminEmail || comp.contactEmail || comp.email || "").trim().toLowerCase();
+    const compEmails = [comp.adminEmail, comp.contactEmail, comp.email]
+      .filter((v) => typeof v === "string" && v.trim())
+      .map((v) => v.trim().toLowerCase());
     if (
       comp.ownerUid === uid ||
       comp.uid === uid ||
       comp.createdByUid === uid ||
-      (email && compEmail && compEmail === email)
+      (email && compEmails.includes(email))
     ) {
-      return true;
-    }
-  }
-
-  if (userSnap.exists) {
-    const user = userSnap.data() || {};
-    const userCompany = String(user.companyId || user.companyName || "").trim();
-    if (userCompany && userCompany === cleanCompanyId) {
       return true;
     }
   }

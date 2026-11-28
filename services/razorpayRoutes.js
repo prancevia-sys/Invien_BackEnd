@@ -230,6 +230,421 @@ async function verifyAndCaptureRazorpayPayment({
   };
 }
 
+async function executeSubscriptionFulfillment({
+  db,
+  companyId,
+  planTier = "Starter",
+  verifiedPay = null,
+  isFree = false,
+  accountType = "",
+  actorUid = "",
+  source = "api",
+}) {
+  const cleanCompanyId = String(companyId || "").trim();
+  const normalizedTier = isFree ? "FreeTrial" : normalizePlanTier(planTier);
+  const plan = RAZORPAY_PLAN_CATALOG[normalizedTier] || RAZORPAY_PLAN_CATALOG.Starter;
+  const effectiveIsFree = plan.id === "FreeTrial" || Boolean(isFree);
+  const compRef = db.collection("companies").doc(cleanCompanyId);
+
+  return db.runTransaction(async (tx) => {
+    const snap = await tx.get(compRef);
+    const existingData = snap.exists ? snap.data() || {} : {};
+    const resolvedAccountType = accountType || existingData.accountType || "Company";
+    const resolvedCredits = effectiveIsFree
+      ? getFreeTrialCreditsForAccountType(resolvedAccountType)
+      : 0;
+
+    if (!effectiveIsFree && verifiedPay) {
+      const companyPaymentRef = compRef.collection("payments").doc(verifiedPay.paymentId);
+      const globalPaymentRef = db.collection("razorpay_transactions").doc(verifiedPay.paymentId);
+      const [existingCompanyPay, existingGlobalPay] = await Promise.all([
+        tx.get(companyPaymentRef),
+        tx.get(globalPaymentRef),
+      ]);
+
+      if (existingGlobalPay.exists) {
+        const gData = existingGlobalPay.data() || {};
+        if (gData.companyId && gData.companyId !== cleanCompanyId) {
+          const err = new Error("This Razorpay Payment ID has already been redeemed on another account.");
+          err.statusCode = 409;
+          throw err;
+        }
+        if (gData.fulfilled === true) {
+          const fulfilledPlan = RAZORPAY_PLAN_CATALOG[gData.planTier || plan.id] || plan;
+          return {
+            alreadyFulfilled: true,
+            plan: fulfilledPlan,
+            resolvedCredits: 0,
+            preserveExistingWallet: true,
+            payload: existingData,
+            paymentId: verifiedPay.paymentId,
+          };
+        }
+      }
+
+      if (existingCompanyPay.exists) {
+        const cData = existingCompanyPay.data() || {};
+        if (cData.fulfilled === true || (!existingGlobalPay.exists && cData.status === "CAPTURED")) {
+          const fulfilledPlan = RAZORPAY_PLAN_CATALOG[cData.planTier || plan.id] || plan;
+          return {
+            alreadyFulfilled: true,
+            plan: fulfilledPlan,
+            resolvedCredits: 0,
+            preserveExistingWallet: true,
+            payload: existingData,
+            paymentId: verifiedPay.paymentId,
+          };
+        }
+      }
+    }
+
+    const hasCompletedPlanBefore = Boolean(
+      existingData.subscriptionCompleted === true ||
+        Boolean(existingData.gatewayMandateId) ||
+        Boolean(existingData.lastPaymentId) ||
+        Boolean(existingData.autopayEnabled) ||
+        existingData.autopayStatus === "Active" ||
+        Boolean(existingData.planTier)
+    );
+
+    const preserveExistingWallet = Boolean(
+      hasCompletedPlanBefore ||
+        existingData.initialCreditsGranted === true ||
+        existingData.creditsClaimed === true ||
+        (existingData.walletBalance ?? 0) > 0
+    );
+
+    if (effectiveIsFree && preserveExistingWallet) {
+      const err = new Error("Welcome credits have already been granted to this account.");
+      err.statusCode = 409;
+      throw err;
+    }
+
+    const resolvedActorUid =
+      String(actorUid || "").trim() ||
+      String(existingData.ownerUid || existingData.uid || "").trim();
+
+    if (!effectiveIsFree && verifiedPay) {
+      const companyPaymentRef = compRef.collection("payments").doc(verifiedPay.paymentId);
+      const globalPaymentRef = db.collection("razorpay_transactions").doc(verifiedPay.paymentId);
+      const breakdown = resolveAuthoritativeBreakdown(plan.id, "full");
+      const paymentReceipt = {
+        paymentId: verifiedPay.paymentId,
+        orderId: verifiedPay.orderId || null,
+        signatureVerified: verifiedPay.signatureVerified,
+        companyId: cleanCompanyId,
+        uid: resolvedActorUid || source,
+        planTier: plan.id,
+        creditsCredited: preserveExistingWallet ? 0 : resolvedCredits,
+        baseAmountINR: breakdown.baseINR,
+        gstAmountINR: breakdown.gstINR,
+        gstRate: GST_RATE,
+        amountPaidINR: verifiedPay.amountINR || breakdown.totalINR,
+        currency: "INR",
+        paymentMethod: "Razorpay",
+        status: "CAPTURED",
+        fulfilled: true,
+        source,
+        isUpgrade: hasCompletedPlanBefore,
+        verifiedAt: FieldValue.serverTimestamp(),
+        createdAt: new Date().toISOString(),
+      };
+      tx.set(companyPaymentRef, paymentReceipt, { merge: true });
+      tx.set(globalPaymentRef, paymentReceipt, { merge: true });
+    }
+
+    const now = new Date();
+    const nowIso = now.toISOString();
+    const validityDays = 65;
+    const expiryDate = new Date(now.getTime() + validityDays * 24 * 60 * 60 * 1000).toISOString();
+    const subscriptionEndIso = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000).toISOString();
+    const isStandard = plan.id === "Standard";
+    const breakdown = resolveAuthoritativeBreakdown(plan.id, "full");
+
+    const payload = {
+      planTier: plan.id,
+      tier: plan.id,
+      creditsClaimed: true,
+      subscriptionCompleted: true,
+      initialCreditsGranted: preserveExistingWallet || resolvedCredits > 0,
+      walletBalance: preserveExistingWallet
+        ? Number(existingData.walletBalance ?? 0)
+        : resolvedCredits,
+      totalCreditsClaimed: preserveExistingWallet
+        ? Number(existingData.totalCreditsClaimed ?? 0)
+        : resolvedCredits,
+      creditsValidityDays: preserveExistingWallet
+        ? existingData.creditsValidityDays ?? 65
+        : validityDays,
+      creditsActivationDate: preserveExistingWallet
+        ? existingData.creditsActivationDate ?? nowIso
+        : nowIso,
+      creditsExpiryDate: preserveExistingWallet
+        ? existingData.creditsExpiryDate ?? expiryDate
+        : expiryDate,
+      autopayEnabled: !effectiveIsFree,
+      autopayStatus: "Active",
+      autopaySetupDate: existingData.autopaySetupDate || nowIso,
+      gatewayMandateId: verifiedPay
+        ? `rzp_${verifiedPay.paymentId}`
+        : `trial_${cleanCompanyId}`,
+      lastPaymentId: verifiedPay ? verifiedPay.paymentId : "FREE_TRIAL",
+      lastOrderId: verifiedPay?.orderId || existingData.lastOrderId || null,
+      lastPaymentSignatureVerified: Boolean(verifiedPay?.signatureVerified),
+      lastPaymentAmount: effectiveIsFree ? 0 : verifiedPay?.amountINR || breakdown.totalINR,
+      lastPaymentMethod: effectiveIsFree ? "Free Trial" : "Razorpay",
+      lastPaymentDate: nowIso,
+      lastPlanUpgradeDate: hasCompletedPlanBefore ? nowIso : null,
+      subscriptionStartDate: nowIso,
+      subscriptionEndDate: subscriptionEndIso,
+      isUnlimitedUsage: isStandard,
+      hasUnlimitedUsage: isStandard,
+      monthlyUsageLimitMB: isStandard ? 15 * 1024 : 5 * 1024,
+      companyStatus: "Active",
+      allowSceneOpen: true,
+      allowSceneDownload: true,
+      updatedAt: FieldValue.serverTimestamp(),
+    };
+
+    if (snap.exists) {
+      tx.update(compRef, payload);
+    } else {
+      tx.set(compRef, {
+        id: cleanCompanyId,
+        name: cleanCompanyId,
+        ...payload,
+        createdAt: nowIso,
+      });
+    }
+
+    if (resolvedActorUid && resolvedActorUid !== "webhook") {
+      const userRef = db.collection("users").doc(resolvedActorUid);
+      tx.set(
+        userRef,
+        {
+          status: "Active",
+          autopayEnabled: !effectiveIsFree,
+          planTier: plan.id,
+          subscriptionCompleted: true,
+          updatedAt: FieldValue.serverTimestamp(),
+        },
+        { merge: true }
+      );
+    }
+
+    return {
+      alreadyFulfilled: false,
+      plan,
+      resolvedCredits,
+      preserveExistingWallet,
+      payload,
+      paymentId: verifiedPay ? verifiedPay.paymentId : "FREE_TRIAL",
+    };
+  });
+}
+
+async function executeWalletSubscriptionFulfillment({
+  db,
+  companyId,
+  planTier = "Starter",
+  verifiedPay,
+  actorUid = "",
+  source = "api",
+}) {
+  const cleanCompanyId = String(companyId || "").trim();
+  const key = normalizePaidPlanTier(planTier);
+  const plan = RAZORPAY_PLAN_CATALOG[key];
+  const cost = Number(plan.fullPriceINR);
+  const breakdown = resolveAuthoritativeBreakdown(key, "activation_fee");
+  const compRef = db.collection("companies").doc(cleanCompanyId);
+
+  return db.runTransaction(async (tx) => {
+    const companyPaymentRef = compRef.collection("payments").doc(verifiedPay.paymentId);
+    const globalPaymentRef = db.collection("razorpay_transactions").doc(verifiedPay.paymentId);
+    const [snap, existingCompanyPay, existingGlobalPay] = await Promise.all([
+      tx.get(compRef),
+      tx.get(companyPaymentRef),
+      tx.get(globalPaymentRef),
+    ]);
+
+    if (!snap.exists) {
+      const err = new Error("Registered account record was not found.");
+      err.statusCode = 404;
+      throw err;
+    }
+
+    const existing = snap.data() || {};
+
+    if (existingGlobalPay.exists) {
+      const gData = existingGlobalPay.data() || {};
+      if (gData.companyId && gData.companyId !== cleanCompanyId) {
+        const err = new Error("This Razorpay Payment ID has already been redeemed on another account.");
+        err.statusCode = 409;
+        throw err;
+      }
+      if (gData.fulfilled === true) {
+        const fulfilledPlan = RAZORPAY_PLAN_CATALOG[gData.planTier || key] || plan;
+        return {
+          alreadyFulfilled: true,
+          plan: fulfilledPlan,
+          cost: Number(gData.creditsDeducted ?? cost),
+          breakdown,
+          remainingBalance: Number(existing.walletBalance ?? 0),
+          paymentId: verifiedPay.paymentId,
+        };
+      }
+    }
+
+    if (existingCompanyPay.exists) {
+      const cData = existingCompanyPay.data() || {};
+      if (cData.fulfilled === true || (!existingGlobalPay.exists && cData.status === "CAPTURED")) {
+        const fulfilledPlan = RAZORPAY_PLAN_CATALOG[cData.planTier || key] || plan;
+        return {
+          alreadyFulfilled: true,
+          plan: fulfilledPlan,
+          cost: Number(cData.creditsDeducted ?? cost),
+          breakdown,
+          remainingBalance: Number(existing.walletBalance ?? 0),
+          paymentId: verifiedPay.paymentId,
+        };
+      }
+    }
+
+    if (String(existing.companyStatus || "").toLowerCase() !== "active") {
+      const err = new Error("Account must be verified by admin before purchasing a subscription.");
+      err.statusCode = 403;
+      throw err;
+    }
+
+    const now = new Date();
+    const nowMs = now.getTime();
+    const nowIso = now.toISOString();
+    const expiryIso = existing.creditsExpiryDate;
+    if (expiryIso && nowMs > new Date(expiryIso).getTime()) {
+      const err = new Error("Your Invien Wallet credits expired after 65 days. Please subscribe via Razorpay.");
+      err.statusCode = 400;
+      throw err;
+    }
+
+    const currentBalance = Number(existing.walletBalance ?? 0);
+    if (currentBalance < cost) {
+      const err = new Error(
+        `Insufficient Invien Wallet balance (${currentBalance.toLocaleString("en-IN")} Credits available, ${cost.toLocaleString("en-IN")} Credits required). Please complete payment via Razorpay.`
+      );
+      err.statusCode = 400;
+      throw err;
+    }
+
+    const resolvedActorUid =
+      String(actorUid || "").trim() ||
+      String(existing.ownerUid || existing.uid || "").trim();
+
+    const remainingBalance = currentBalance - cost;
+    const isStandard = key === "Standard";
+    const subscriptionEndIso = new Date(nowMs + 30 * 24 * 60 * 60 * 1000).toISOString();
+    const walletTxId = `wallet_sub_${key.toLowerCase()}_${nowMs}`;
+
+    const updatePayload = {
+      walletBalance: remainingBalance,
+      totalCreditsUsed: Number(existing.totalCreditsUsed ?? 0) + cost,
+      planTier: key,
+      tier: key,
+      creditsClaimed: true,
+      subscriptionCompleted: true,
+      autopayEnabled: false,
+      autopayStatus: "Active (Wallet)",
+      gatewayMandateId: existing.gatewayMandateId || `rzp_fee_${verifiedPay.paymentId}`,
+      lastPaymentId: verifiedPay.paymentId,
+      lastOrderId: verifiedPay.orderId || existing.lastOrderId || null,
+      lastPaymentSignatureVerified: Boolean(verifiedPay.signatureVerified),
+      lastPaymentAmount: verifiedPay.amountINR || breakdown.totalINR,
+      planActivationFeeBaseINR: breakdown.baseINR,
+      planActivationGstINR: breakdown.gstINR,
+      planActivationFeePaidINR: verifiedPay.amountINR || breakdown.totalINR,
+      lastPaymentMethod: "Plan Activation Fees using credits",
+      lastPaymentDate: nowIso,
+      lastPlanUpgradeDate: existing.subscriptionCompleted ? nowIso : null,
+      subscriptionStartDate: nowIso,
+      subscriptionEndDate: subscriptionEndIso,
+      isUnlimitedUsage: isStandard,
+      hasUnlimitedUsage: isStandard,
+      monthlyUsageLimitMB: isStandard ? 15 * 1024 : 5 * 1024,
+      companyStatus: "Active",
+      allowSceneOpen: true,
+      allowSceneDownload: true,
+      updatedAt: FieldValue.serverTimestamp(),
+    };
+
+    tx.update(compRef, updatePayload);
+
+    const paymentReceipt = {
+      paymentId: verifiedPay.paymentId,
+      orderId: verifiedPay.orderId || null,
+      signatureVerified: Boolean(verifiedPay.signatureVerified),
+      companyId: cleanCompanyId,
+      uid: resolvedActorUid || source,
+      planTier: key,
+      creditsCredited: 0,
+      creditsDeducted: cost,
+      baseAmountINR: breakdown.baseINR,
+      gstAmountINR: breakdown.gstINR,
+      gstRate: GST_RATE,
+      amountPaidINR: verifiedPay.amountINR || breakdown.totalINR,
+      currency: "INR",
+      paymentMethod: "Plan Activation Fees using credits",
+      status: "CAPTURED",
+      fulfilled: true,
+      source,
+      isUpgrade: Boolean(existing.subscriptionCompleted),
+      verifiedAt: FieldValue.serverTimestamp(),
+      createdAt: nowIso,
+    };
+    tx.set(companyPaymentRef, paymentReceipt, { merge: true });
+    tx.set(globalPaymentRef, paymentReceipt, { merge: true });
+
+    const walletTxRef = compRef.collection("wallet_transactions").doc(walletTxId);
+    tx.set(walletTxRef, {
+      transactionId: walletTxId,
+      companyId: cleanCompanyId,
+      type: "DEBIT",
+      amount: cost,
+      balanceBefore: currentBalance,
+      balanceAfter: remainingBalance,
+      activationFeeBaseINR: breakdown.baseINR,
+      gstAmountINR: breakdown.gstINR,
+      activationFeePaidINR: verifiedPay.amountINR || breakdown.totalINR,
+      razorpayPaymentId: verifiedPay.paymentId,
+      planTier: key,
+      reason: `Plan Activation Fees using credits: ${plan.title} (Rs. ${breakdown.baseINR} + Rs. ${breakdown.gstINR.toFixed(2)} GST = Rs. ${(verifiedPay.amountINR || breakdown.totalINR).toFixed(2)})`,
+      createdAt: nowIso,
+      createdTimestamp: FieldValue.serverTimestamp(),
+    });
+
+    if (resolvedActorUid && resolvedActorUid !== "webhook") {
+      const userRef = db.collection("users").doc(resolvedActorUid);
+      tx.set(
+        userRef,
+        {
+          status: "Active",
+          planTier: key,
+          subscriptionCompleted: true,
+          updatedAt: FieldValue.serverTimestamp(),
+        },
+        { merge: true }
+      );
+    }
+
+    return {
+      alreadyFulfilled: false,
+      plan,
+      cost,
+      breakdown,
+      remainingBalance,
+      paymentId: verifiedPay.paymentId,
+    };
+  });
+}
+
 function createRazorpayRouter() {
   const router = express.Router();
 
@@ -434,169 +849,21 @@ function createRazorpayRouter() {
       }
 
       const db = getAdminFirestore();
-      const compRef = db.collection("companies").doc(cleanCompanyId);
-
-      const txResult = await db.runTransaction(async (tx) => {
-        const snap = await tx.get(compRef);
-        const existingData = snap.exists ? snap.data() || {} : {};
-        const resolvedAccountType = accountType || existingData.accountType || "Company";
-        const resolvedCredits = isFree
-          ? getFreeTrialCreditsForAccountType(resolvedAccountType)
-          : 0;
-
-        const hasCompletedPlanBefore = Boolean(
-          existingData.subscriptionCompleted === true ||
-            Boolean(existingData.gatewayMandateId) ||
-            Boolean(existingData.lastPaymentId) ||
-            Boolean(existingData.autopayEnabled) ||
-            existingData.autopayStatus === "Active" ||
-            Boolean(existingData.planTier)
-        );
-
-        const preserveExistingWallet = Boolean(
-          hasCompletedPlanBefore ||
-            existingData.initialCreditsGranted === true ||
-            existingData.creditsClaimed === true ||
-            (existingData.walletBalance ?? 0) > 0
-        );
-
-        if (isFree && preserveExistingWallet) {
-          const err = new Error("Welcome credits have already been granted to this account.");
-          err.statusCode = 409;
-          throw err;
-        }
-
-        if (!isFree && verifiedPay) {
-          const companyPaymentRef = compRef.collection("payments").doc(verifiedPay.paymentId);
-          const globalPaymentRef = db.collection("razorpay_transactions").doc(verifiedPay.paymentId);
-          const [existingCompanyPay, existingGlobalPay] = await Promise.all([
-            tx.get(companyPaymentRef),
-            tx.get(globalPaymentRef),
-          ]);
-
-          if (existingCompanyPay.exists) {
-            const err = new Error("This Razorpay Payment ID has already been redeemed by your studio.");
-            err.statusCode = 409;
-            throw err;
-          }
-          if (existingGlobalPay.exists) {
-            const err = new Error("This Razorpay Payment ID has already been redeemed on another account.");
-            err.statusCode = 409;
-            throw err;
-          }
-
-          const breakdown = resolveAuthoritativeBreakdown(plan.id, "full");
-          const paymentReceipt = {
-            paymentId: verifiedPay.paymentId,
-            orderId: verifiedPay.orderId || null,
-            signatureVerified: verifiedPay.signatureVerified,
-            companyId: cleanCompanyId,
-            uid: decoded.uid,
-            planTier: plan.id,
-            creditsCredited: preserveExistingWallet ? 0 : resolvedCredits,
-            baseAmountINR: breakdown.baseINR,
-            gstAmountINR: breakdown.gstINR,
-            gstRate: GST_RATE,
-            amountPaidINR: verifiedPay.amountINR || breakdown.totalINR,
-            currency: "INR",
-            paymentMethod: "Razorpay",
-            status: "CAPTURED",
-            isUpgrade: hasCompletedPlanBefore,
-            verifiedAt: FieldValue.serverTimestamp(),
-            createdAt: new Date().toISOString(),
-          };
-          tx.set(companyPaymentRef, paymentReceipt);
-          tx.set(globalPaymentRef, paymentReceipt);
-        }
-
-        const now = new Date();
-        const nowIso = now.toISOString();
-        const validityDays = 65;
-        const expiryDate = new Date(now.getTime() + validityDays * 24 * 60 * 60 * 1000).toISOString();
-        const subscriptionEndIso = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000).toISOString();
-        const isStandard = plan.id === "Standard";
-        const breakdown = resolveAuthoritativeBreakdown(plan.id, "full");
-
-        const payload = {
-          planTier: plan.id,
-          tier: plan.id,
-          creditsClaimed: true,
-          subscriptionCompleted: true,
-          initialCreditsGranted: preserveExistingWallet || resolvedCredits > 0,
-          walletBalance: preserveExistingWallet
-            ? Number(existingData.walletBalance ?? 0)
-            : resolvedCredits,
-          totalCreditsClaimed: preserveExistingWallet
-            ? Number(existingData.totalCreditsClaimed ?? 0)
-            : resolvedCredits,
-          creditsValidityDays: preserveExistingWallet
-            ? existingData.creditsValidityDays ?? 65
-            : validityDays,
-          creditsActivationDate: preserveExistingWallet
-            ? existingData.creditsActivationDate ?? nowIso
-            : nowIso,
-          creditsExpiryDate: preserveExistingWallet
-            ? existingData.creditsExpiryDate ?? expiryDate
-            : expiryDate,
-          autopayEnabled: !isFree,
-          autopayStatus: "Active",
-          autopaySetupDate: existingData.autopaySetupDate || nowIso,
-          gatewayMandateId: verifiedPay
-            ? `rzp_${verifiedPay.paymentId}`
-            : `trial_${cleanCompanyId}`,
-          lastPaymentId: verifiedPay ? verifiedPay.paymentId : "FREE_TRIAL",
-          lastOrderId: verifiedPay?.orderId || existingData.lastOrderId || null,
-          lastPaymentSignatureVerified: Boolean(verifiedPay?.signatureVerified),
-          lastPaymentAmount: isFree ? 0 : verifiedPay?.amountINR || breakdown.totalINR,
-          lastPaymentMethod: isFree ? "Free Trial" : "Razorpay",
-          lastPaymentDate: nowIso,
-          lastPlanUpgradeDate: hasCompletedPlanBefore ? nowIso : null,
-          subscriptionStartDate: nowIso,
-          subscriptionEndDate: subscriptionEndIso,
-          isUnlimitedUsage: isStandard,
-          hasUnlimitedUsage: isStandard,
-          monthlyUsageLimitMB: isStandard ? 15 * 1024 : 5 * 1024,
-          companyStatus: "Active",
-          allowSceneOpen: true,
-          allowSceneDownload: true,
-          updatedAt: FieldValue.serverTimestamp(),
-        };
-
-        if (snap.exists) {
-          tx.update(compRef, payload);
-        } else {
-          tx.set(compRef, {
-            id: cleanCompanyId,
-            name: cleanCompanyId,
-            ...payload,
-            createdAt: nowIso,
-          });
-        }
-
-        const userRef = db.collection("users").doc(decoded.uid);
-        tx.set(
-          userRef,
-          {
-            status: "Active",
-            autopayEnabled: !isFree,
-            planTier: plan.id,
-            subscriptionCompleted: true,
-            updatedAt: FieldValue.serverTimestamp(),
-          },
-          { merge: true }
-        );
-
-        return {
-          resolvedCredits,
-          preserveExistingWallet,
-          payload,
-          paymentId: verifiedPay ? verifiedPay.paymentId : "FREE_TRIAL",
-        };
+      const txResult = await executeSubscriptionFulfillment({
+        db,
+        companyId: cleanCompanyId,
+        planTier,
+        verifiedPay,
+        isFree,
+        accountType,
+        actorUid: decoded.uid,
+        source: "api_fulfill_subscription",
       });
 
       return res.json({
         success: true,
-        plan: { ...plan, credits: txResult.resolvedCredits },
+        alreadyFulfilled: Boolean(txResult.alreadyFulfilled),
+        plan: { ...txResult.plan, credits: txResult.resolvedCredits },
         grantedCredits: txResult.preserveExistingWallet ? 0 : txResult.resolvedCredits,
         paymentId: txResult.paymentId,
         payload: txResult.payload,
@@ -639,8 +906,6 @@ function createRazorpayRouter() {
       }
 
       const key = normalizePaidPlanTier(planTier);
-      const plan = RAZORPAY_PLAN_CATALOG[key];
-      const cost = Number(plan.fullPriceINR);
       const breakdown = resolveAuthoritativeBreakdown(key, "activation_fee");
 
       const creds = getRazorpayAuthHeader();
@@ -662,162 +927,25 @@ function createRazorpayRouter() {
       });
 
       const db = getAdminFirestore();
-      const compRef = db.collection("companies").doc(cleanCompanyId);
-
-      const txResult = await db.runTransaction(async (tx) => {
-        const companyPaymentRef = compRef.collection("payments").doc(verifiedPay.paymentId);
-        const globalPaymentRef = db.collection("razorpay_transactions").doc(verifiedPay.paymentId);
-        const [snap, existingCompanyPay, existingGlobalPay] = await Promise.all([
-          tx.get(compRef),
-          tx.get(companyPaymentRef),
-          tx.get(globalPaymentRef),
-        ]);
-
-        if (!snap.exists) {
-          const err = new Error("Registered account record was not found.");
-          err.statusCode = 404;
-          throw err;
-        }
-        if (existingCompanyPay.exists) {
-          const err = new Error("This Razorpay Payment ID has already been redeemed by your studio.");
-          err.statusCode = 409;
-          throw err;
-        }
-        if (existingGlobalPay.exists) {
-          const err = new Error("This Razorpay Payment ID has already been redeemed on another account.");
-          err.statusCode = 409;
-          throw err;
-        }
-
-        const existing = snap.data() || {};
-        if (String(existing.companyStatus || "").toLowerCase() !== "active") {
-          const err = new Error("Account must be verified by admin before purchasing a subscription.");
-          err.statusCode = 403;
-          throw err;
-        }
-
-        const now = new Date();
-        const nowMs = now.getTime();
-        const nowIso = now.toISOString();
-        const expiryIso = existing.creditsExpiryDate;
-        if (expiryIso && nowMs > new Date(expiryIso).getTime()) {
-          const err = new Error("Your Invien Wallet credits expired after 65 days. Please subscribe via Razorpay.");
-          err.statusCode = 400;
-          throw err;
-        }
-
-        const currentBalance = Number(existing.walletBalance ?? 0);
-        if (currentBalance < cost) {
-          const err = new Error(
-            `Insufficient Invien Wallet balance (${currentBalance.toLocaleString("en-IN")} Credits available, ${cost.toLocaleString("en-IN")} Credits required). Please complete payment via Razorpay.`
-          );
-          err.statusCode = 400;
-          throw err;
-        }
-
-        const remainingBalance = currentBalance - cost;
-        const isStandard = key === "Standard";
-        const subscriptionEndIso = new Date(nowMs + 30 * 24 * 60 * 60 * 1000).toISOString();
-        const walletTxId = `wallet_sub_${key.toLowerCase()}_${nowMs}`;
-
-        const updatePayload = {
-          walletBalance: remainingBalance,
-          totalCreditsUsed: Number(existing.totalCreditsUsed ?? 0) + cost,
-          planTier: key,
-          tier: key,
-          creditsClaimed: true,
-          subscriptionCompleted: true,
-          autopayEnabled: false,
-          autopayStatus: "Active (Wallet)",
-          gatewayMandateId: existing.gatewayMandateId || `rzp_fee_${verifiedPay.paymentId}`,
-          lastPaymentId: verifiedPay.paymentId,
-          lastOrderId: verifiedPay.orderId || existing.lastOrderId || null,
-          lastPaymentSignatureVerified: Boolean(verifiedPay.signatureVerified),
-          lastPaymentAmount: verifiedPay.amountINR || breakdown.totalINR,
-          planActivationFeeBaseINR: breakdown.baseINR,
-          planActivationGstINR: breakdown.gstINR,
-          planActivationFeePaidINR: verifiedPay.amountINR || breakdown.totalINR,
-          lastPaymentMethod: "Plan Activation Fees using credits",
-          lastPaymentDate: nowIso,
-          lastPlanUpgradeDate: existing.subscriptionCompleted ? nowIso : null,
-          subscriptionStartDate: nowIso,
-          subscriptionEndDate: subscriptionEndIso,
-          isUnlimitedUsage: isStandard,
-          hasUnlimitedUsage: isStandard,
-          monthlyUsageLimitMB: isStandard ? 15 * 1024 : 5 * 1024,
-          companyStatus: "Active",
-          allowSceneOpen: true,
-          allowSceneDownload: true,
-          updatedAt: FieldValue.serverTimestamp(),
-        };
-
-        tx.update(compRef, updatePayload);
-
-        const paymentReceipt = {
-          paymentId: verifiedPay.paymentId,
-          orderId: verifiedPay.orderId || null,
-          signatureVerified: Boolean(verifiedPay.signatureVerified),
-          companyId: cleanCompanyId,
-          uid: decoded.uid,
-          planTier: key,
-          creditsCredited: 0,
-          creditsDeducted: cost,
-          baseAmountINR: breakdown.baseINR,
-          gstAmountINR: breakdown.gstINR,
-          gstRate: GST_RATE,
-          amountPaidINR: verifiedPay.amountINR || breakdown.totalINR,
-          currency: "INR",
-          paymentMethod: "Plan Activation Fees using credits",
-          status: "CAPTURED",
-          isUpgrade: Boolean(existing.subscriptionCompleted),
-          verifiedAt: FieldValue.serverTimestamp(),
-          createdAt: nowIso,
-        };
-        tx.set(companyPaymentRef, paymentReceipt);
-        tx.set(globalPaymentRef, paymentReceipt);
-
-        const walletTxRef = compRef.collection("wallet_transactions").doc(walletTxId);
-        tx.set(walletTxRef, {
-          transactionId: walletTxId,
-          companyId: cleanCompanyId,
-          type: "DEBIT",
-          amount: cost,
-          balanceBefore: currentBalance,
-          balanceAfter: remainingBalance,
-          activationFeeBaseINR: breakdown.baseINR,
-          gstAmountINR: breakdown.gstINR,
-          activationFeePaidINR: verifiedPay.amountINR || breakdown.totalINR,
-          razorpayPaymentId: verifiedPay.paymentId,
-          planTier: key,
-          reason: `Plan Activation Fees using credits: ${plan.title} (Rs. ${breakdown.baseINR} + Rs. ${breakdown.gstINR.toFixed(2)} GST = Rs. ${(verifiedPay.amountINR || breakdown.totalINR).toFixed(2)})`,
-          createdAt: nowIso,
-          createdTimestamp: FieldValue.serverTimestamp(),
-        });
-
-        const userRef = db.collection("users").doc(decoded.uid);
-        tx.set(
-          userRef,
-          {
-            status: "Active",
-            planTier: key,
-            subscriptionCompleted: true,
-            updatedAt: FieldValue.serverTimestamp(),
-          },
-          { merge: true }
-        );
-
-        return { remainingBalance };
+      const txResult = await executeWalletSubscriptionFulfillment({
+        db,
+        companyId: cleanCompanyId,
+        planTier: key,
+        verifiedPay,
+        actorUid: decoded.uid,
+        source: "api_wallet_subscribe",
       });
 
       return res.json({
         success: true,
-        plan,
-        deductedCredits: cost,
+        alreadyFulfilled: Boolean(txResult.alreadyFulfilled),
+        plan: txResult.plan,
+        deductedCredits: txResult.cost,
         activationFeeINR: breakdown.baseINR,
         gstAmountINR: breakdown.gstINR,
         totalPayableINR: verifiedPay.amountINR || breakdown.totalINR,
         remainingBalance: txResult.remainingBalance,
-        paymentId: verifiedPay.paymentId,
+        paymentId: txResult.paymentId,
         paymentMethod: "Plan Activation Fees using credits",
       });
     } catch (err) {
@@ -953,31 +1081,107 @@ function createRazorpayWebhookHandler() {
       const eventName = event?.event || "";
       const paymentEntity = event?.payload?.payment?.entity;
 
-      if (eventName === "payment.captured" && paymentEntity?.id && isFirebaseAdminConfigured()) {
+      if (
+        (eventName === "payment.captured" || eventName === "order.paid") &&
+        paymentEntity?.id &&
+        isFirebaseAdminConfigured()
+      ) {
         const db = getAdminFirestore();
-        const companyId = paymentEntity?.notes?.company_id || paymentEntity?.notes?.companyId || "";
-        const paymentId = paymentEntity.id;
+        const paymentId = String(paymentEntity.id).trim();
+        const notes = paymentEntity.notes || {};
+        const companyId = String(
+          notes.companyId || notes.company_id || notes.company_name || ""
+        ).trim();
+        const noteTier = String(notes.planTier || notes.plan_tier || "").trim();
+        const noteMode = String(notes.mode || "").trim().toLowerCase();
 
         if (companyId) {
           const globalRef = db.collection("razorpay_transactions").doc(paymentId);
-          await db.runTransaction(async (tx) => {
-            const globalSnap = await tx.get(globalRef);
-            if (!globalSnap.exists) {
-              tx.set(globalRef, {
-                paymentId,
-                orderId: paymentEntity.order_id || null,
-                companyId: String(companyId).trim(),
-                planTier: paymentEntity?.notes?.plan_tier || paymentEntity?.notes?.planTier || "Starter",
-                amountPaidINR: Number(paymentEntity.amount || 0) / 100,
-                currency: paymentEntity.currency || "INR",
-                status: "CAPTURED",
-                source: "webhook",
-                signatureVerified: true,
-                verifiedAt: FieldValue.serverTimestamp(),
-                createdAt: new Date().toISOString(),
-              });
+          const globalSnap = await globalRef.get();
+
+          if (globalSnap.exists && globalSnap.data()?.fulfilled === true) {
+            return res.json({
+              success: true,
+              received: true,
+              alreadyFulfilled: true,
+              event: eventName,
+            });
+          }
+
+          let autoFulfilled = false;
+          let autoFulfillNote = "";
+
+          if (noteTier) {
+            const verifiedPay = {
+              paymentId,
+              orderId: paymentEntity.order_id || null,
+              signatureVerified: true,
+              status: "captured",
+              amountPaise: Number(paymentEntity.amount || 0),
+              amountINR: Number(paymentEntity.amount || 0) / 100,
+              method: paymentEntity.method || "razorpay",
+            };
+
+            try {
+              if (noteMode === "activation_fee" || noteMode === "credits_activation") {
+                await executeWalletSubscriptionFulfillment({
+                  db,
+                  companyId,
+                  planTier: noteTier,
+                  verifiedPay,
+                  actorUid: String(notes.uid || "").trim(),
+                  source: "webhook",
+                });
+                autoFulfilled = true;
+              } else if (noteMode === "full") {
+                await executeSubscriptionFulfillment({
+                  db,
+                  companyId,
+                  planTier: noteTier,
+                  verifiedPay,
+                  isFree: false,
+                  actorUid: String(notes.uid || "").trim(),
+                  source: "webhook",
+                });
+                autoFulfilled = true;
+              }
+            } catch (fulfillErr) {
+              autoFulfillNote = fulfillErr.message || "Deferred to client API fulfillment.";
+              console.warn(
+                `[Razorpay] Webhook auto-fulfillment notice for ${paymentId}:`,
+                autoFulfillNote
+              );
             }
-          });
+          }
+
+          if (!autoFulfilled) {
+            await db.runTransaction(async (tx) => {
+              const latestGlobal = await tx.get(globalRef);
+              if (latestGlobal.exists && latestGlobal.data()?.fulfilled === true) {
+                return;
+              }
+              tx.set(
+                globalRef,
+                {
+                  paymentId,
+                  orderId: paymentEntity.order_id || null,
+                  companyId,
+                  planTier: noteTier || "Starter",
+                  mode: noteMode || "unknown",
+                  amountPaidINR: Number(paymentEntity.amount || 0) / 100,
+                  currency: paymentEntity.currency || "INR",
+                  status: "CAPTURED",
+                  fulfilled: false,
+                  source: "webhook",
+                  webhookFulfillmentNote: autoFulfillNote || "Awaiting API fulfillment",
+                  signatureVerified: true,
+                  verifiedAt: FieldValue.serverTimestamp(),
+                  createdAt: new Date().toISOString(),
+                },
+                { merge: true }
+              );
+            });
+          }
         }
       }
 
