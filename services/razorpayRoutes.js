@@ -64,14 +64,140 @@ const getFreeTrialCreditsForAccountType = (accountType = "Company") => {
   return 1600;
 };
 
-const resolveAuthoritativeBreakdown = (tierKey, mode = "activation_fee") => {
-  const plan = RAZORPAY_PLAN_CATALOG[tierKey] || RAZORPAY_PLAN_CATALOG.Starter;
-  const isActivation = mode === "activation_fee" || mode === "credits_activation";
-  const baseINR = isActivation ? Number(plan.activationFeeUsingCreditsINR) : Number(plan.fullPriceINR);
+const hasCompanyUsedActivationFee = (existingData = {}) => {
+  return Boolean(
+    existingData.activationFeeUsed === true ||
+      existingData.subscriptionCompleted === true ||
+      Number(existingData.totalCreditsUsed ?? 0) > 0 ||
+      Boolean(existingData.lastPaymentId && existingData.lastPaymentId !== "FREE_TRIAL") ||
+      Boolean(
+        existingData.planTier &&
+          String(existingData.planTier).toLowerCase() !== "freetrial"
+      )
+  );
+};
+
+const getSpendableCreditsFromCompany = (existingData = {}, nowMs = Date.now()) => {
+  const rawBalance = Math.max(0, Number(existingData.walletBalance ?? 0));
+  const expiryIso = existingData.creditsExpiryDate;
+  if (expiryIso) {
+    const expiryMs = new Date(expiryIso).getTime();
+    if (!Number.isNaN(expiryMs) && nowMs > expiryMs) {
+      return { spendableCredits: 0, isCreditsExpired: true, rawBalance };
+    }
+  }
+  return { spendableCredits: rawBalance, isCreditsExpired: false, rawBalance };
+};
+
+const resolveAuthoritativeCheckout = ({
+  tierKey = "Starter",
+  existingData = null,
+  useCredits = false,
+  requestedMode = "",
+}) => {
+  const key = normalizePaidPlanTier(tierKey);
+  const plan = RAZORPAY_PLAN_CATALOG[key] || RAZORPAY_PLAN_CATALOG.Starter;
+  const fullPriceINR = Number(plan.fullPriceINR);
+  const modeStr = String(requestedMode || "").toLowerCase();
+
+  if (!existingData) {
+    const isActivation = modeStr === "activation_fee" || modeStr === "credits_activation";
+    const baseINR = isActivation ? Number(plan.activationFeeUsingCreditsINR) : fullPriceINR;
+    const gstINR = roundCurrencyINR(baseINR * GST_RATE);
+    const totalINR = roundCurrencyINR(baseINR + gstINR);
+    return {
+      tierKey: key,
+      plan,
+      mode: isActivation ? "activation_fee" : "full",
+      fullPriceINR,
+      hasUsedActivationFee: !isActivation,
+      canUseActivationFee: isActivation,
+      creditsToDeduct: isActivation ? fullPriceINR : 0,
+      creditOffsetINR: isActivation ? fullPriceINR : 0,
+      activationFeeINR: isActivation ? Number(plan.activationFeeUsingCreditsINR) : 0,
+      baseINR,
+      gstINR,
+      totalINR,
+      totalPaise: Math.round(totalINR * 100),
+      zeroPaymentRequired: totalINR <= 0,
+    };
+  }
+
+  const hasUsedActivationFee = hasCompanyUsedActivationFee(existingData);
+  const { spendableCredits, isCreditsExpired } = getSpendableCreditsFromCompany(existingData);
+  const shouldApplyCredits = Boolean(useCredits) && !isCreditsExpired && spendableCredits > 0;
+
+  if (!shouldApplyCredits) {
+    const baseINR = fullPriceINR;
+    const gstINR = roundCurrencyINR(baseINR * GST_RATE);
+    const totalINR = roundCurrencyINR(baseINR + gstINR);
+    return {
+      tierKey: key,
+      plan,
+      mode: "full",
+      fullPriceINR,
+      hasUsedActivationFee,
+      canUseActivationFee: false,
+      creditsToDeduct: 0,
+      creditOffsetINR: 0,
+      activationFeeINR: 0,
+      baseINR,
+      gstINR,
+      totalINR,
+      totalPaise: Math.round(totalINR * 100),
+      zeroPaymentRequired: false,
+    };
+  }
+
+  // First-time Welcome Credits Activation: Rs. 10 (Starter) / Rs. 20 (Standard) + 18% GST
+  if (!hasUsedActivationFee && spendableCredits >= fullPriceINR) {
+    const activationFeeINR = Number(plan.activationFeeUsingCreditsINR);
+    const gstINR = roundCurrencyINR(activationFeeINR * GST_RATE);
+    const totalINR = roundCurrencyINR(activationFeeINR + gstINR);
+    return {
+      tierKey: key,
+      plan,
+      mode: "activation_fee",
+      fullPriceINR,
+      hasUsedActivationFee: false,
+      canUseActivationFee: true,
+      creditsToDeduct: fullPriceINR,
+      creditOffsetINR: fullPriceINR,
+      activationFeeINR,
+      baseINR: activationFeeINR,
+      gstINR,
+      totalINR,
+      totalPaise: Math.round(totalINR * 100),
+      zeroPaymentRequired: false,
+    };
+  }
+
+  // After 1st use OR when partial credits (< plan price) exist:
+  // Plan Activation Fee NEVER applies; subtract available credits directly from Rs. 499 / Rs. 799.
+  const creditOffsetINR = Math.min(spendableCredits, fullPriceINR);
+  const baseINR = roundCurrencyINR(Math.max(0, fullPriceINR - creditOffsetINR));
   const gstINR = roundCurrencyINR(baseINR * GST_RATE);
   const totalINR = roundCurrencyINR(baseINR + gstINR);
-  const totalPaise = Math.round(totalINR * 100);
-  return { baseINR, gstINR, totalINR, totalPaise, gstRate: GST_RATE };
+  return {
+    tierKey: key,
+    plan,
+    mode: "credits_discount",
+    fullPriceINR,
+    hasUsedActivationFee,
+    canUseActivationFee: false,
+    creditsToDeduct: creditOffsetINR,
+    creditOffsetINR,
+    activationFeeINR: 0,
+    baseINR,
+    gstINR,
+    totalINR,
+    totalPaise: Math.round(totalINR * 100),
+    zeroPaymentRequired: totalINR <= 0,
+  };
+};
+
+const resolveAuthoritativeBreakdown = (tierKey, mode = "activation_fee") => {
+  return resolveAuthoritativeCheckout({ tierKey, requestedMode: mode });
 };
 
 const resolveAuthoritativeAmountINR = (tierKey, mode = "activation_fee") => {
@@ -108,6 +234,7 @@ async function verifyAndCaptureRazorpayPayment({
   tierKey,
   mode = "full",
   requireOrderSignature = true,
+  expectedAmountINR = null,
 }) {
   const cleanOrderId = String(orderId || "").trim();
   const cleanPaymentId = String(paymentId || "").trim();
@@ -140,7 +267,11 @@ async function verifyAndCaptureRazorpayPayment({
     signatureVerified = true;
   }
 
-  const expectedAmountPaise = Math.round(resolveAuthoritativeAmountINR(tierKey, mode) * 100);
+  const resolvedExpectedINR =
+    expectedAmountINR !== null && expectedAmountINR !== undefined
+      ? Number(expectedAmountINR)
+      : resolveAuthoritativeAmountINR(tierKey, mode);
+  const expectedAmountPaise = Math.round(resolvedExpectedINR * 100);
 
   let payRes;
   let payData = {};
@@ -366,6 +497,7 @@ async function executeSubscriptionFulfillment({
       tier: plan.id,
       creditsClaimed: true,
       subscriptionCompleted: true,
+      activationFeeUsed: existingData.activationFeeUsed === true || !effectiveIsFree,
       initialCreditsGranted: preserveExistingWallet || resolvedCredits > 0,
       walletBalance: preserveExistingWallet
         ? Number(existingData.walletBalance ?? 0)
@@ -447,25 +579,28 @@ async function executeWalletSubscriptionFulfillment({
   db,
   companyId,
   planTier = "Starter",
-  verifiedPay,
+  verifiedPay = null,
   actorUid = "",
   source = "api",
 }) {
   const cleanCompanyId = String(companyId || "").trim();
   const key = normalizePaidPlanTier(planTier);
   const plan = RAZORPAY_PLAN_CATALOG[key];
-  const cost = Number(plan.fullPriceINR);
-  const breakdown = resolveAuthoritativeBreakdown(key, "activation_fee");
   const compRef = db.collection("companies").doc(cleanCompanyId);
 
   return db.runTransaction(async (tx) => {
-    const companyPaymentRef = compRef.collection("payments").doc(verifiedPay.paymentId);
-    const globalPaymentRef = db.collection("razorpay_transactions").doc(verifiedPay.paymentId);
-    const [snap, existingCompanyPay, existingGlobalPay] = await Promise.all([
-      tx.get(compRef),
-      tx.get(companyPaymentRef),
-      tx.get(globalPaymentRef),
-    ]);
+    const companyPaymentRef = verifiedPay?.paymentId
+      ? compRef.collection("payments").doc(verifiedPay.paymentId)
+      : null;
+    const globalPaymentRef = verifiedPay?.paymentId
+      ? db.collection("razorpay_transactions").doc(verifiedPay.paymentId)
+      : null;
+
+    const reads = [tx.get(compRef)];
+    if (companyPaymentRef) reads.push(tx.get(companyPaymentRef));
+    if (globalPaymentRef) reads.push(tx.get(globalPaymentRef));
+
+    const [snap, existingCompanyPay, existingGlobalPay] = await Promise.all(reads);
 
     if (!snap.exists) {
       const err = new Error("Registered account record was not found.");
@@ -474,8 +609,14 @@ async function executeWalletSubscriptionFulfillment({
     }
 
     const existing = snap.data() || {};
+    const checkout = resolveAuthoritativeCheckout({
+      tierKey: key,
+      existingData: existing,
+      useCredits: true,
+    });
+    const cost = Number(checkout.creditsToDeduct || 0);
 
-    if (existingGlobalPay.exists) {
+    if (existingGlobalPay?.exists) {
       const gData = existingGlobalPay.data() || {};
       if (gData.companyId && gData.companyId !== cleanCompanyId) {
         const err = new Error("This Razorpay Payment ID has already been redeemed on another account.");
@@ -488,29 +629,30 @@ async function executeWalletSubscriptionFulfillment({
           alreadyFulfilled: true,
           plan: fulfilledPlan,
           cost: Number(gData.creditsDeducted ?? cost),
-          breakdown,
+          breakdown: checkout,
           remainingBalance: Number(existing.walletBalance ?? 0),
-          paymentId: verifiedPay.paymentId,
+          paymentId: verifiedPay?.paymentId || gData.paymentId,
         };
       }
     }
 
-    if (existingCompanyPay.exists) {
+    if (existingCompanyPay?.exists) {
       const cData = existingCompanyPay.data() || {};
-      if (cData.fulfilled === true || (!existingGlobalPay.exists && cData.status === "CAPTURED")) {
+      if (cData.fulfilled === true || (!existingGlobalPay?.exists && cData.status === "CAPTURED")) {
         const fulfilledPlan = RAZORPAY_PLAN_CATALOG[cData.planTier || key] || plan;
         return {
           alreadyFulfilled: true,
           plan: fulfilledPlan,
           cost: Number(cData.creditsDeducted ?? cost),
-          breakdown,
+          breakdown: checkout,
           remainingBalance: Number(existing.walletBalance ?? 0),
-          paymentId: verifiedPay.paymentId,
+          paymentId: verifiedPay?.paymentId || cData.paymentId,
         };
       }
     }
 
-    if (String(existing.companyStatus || "").toLowerCase() !== "active") {
+    const statusLower = String(existing.companyStatus || "").toLowerCase();
+    if (statusLower !== "active" && statusLower !== "expired") {
       const err = new Error("Account must be verified by admin before purchasing a subscription.");
       err.statusCode = 403;
       throw err;
@@ -527,9 +669,17 @@ async function executeWalletSubscriptionFulfillment({
     }
 
     const currentBalance = Number(existing.walletBalance ?? 0);
-    if (currentBalance < cost) {
+    if (currentBalance <= 0 || cost <= 0 || currentBalance < cost) {
       const err = new Error(
-        `Insufficient Invien Wallet balance (${currentBalance.toLocaleString("en-IN")} Credits available, ${cost.toLocaleString("en-IN")} Credits required). Please complete payment via Razorpay.`
+        `Insufficient Invien Wallet balance (${currentBalance.toLocaleString("en-IN")} Credits available). Please complete payment via Razorpay.`
+      );
+      err.statusCode = 400;
+      throw err;
+    }
+
+    if (checkout.totalINR > 0 && !verifiedPay?.paymentId) {
+      const err = new Error(
+        `Rs. ${checkout.totalINR.toFixed(2)} payment via Razorpay is required to complete this subscription.`
       );
       err.statusCode = 400;
       throw err;
@@ -539,10 +689,17 @@ async function executeWalletSubscriptionFulfillment({
       String(actorUid || "").trim() ||
       String(existing.ownerUid || existing.uid || "").trim();
 
-    const remainingBalance = currentBalance - cost;
+    const remainingBalance = Math.max(0, currentBalance - cost);
     const isStandard = key === "Standard";
     const subscriptionEndIso = new Date(nowMs + 30 * 24 * 60 * 60 * 1000).toISOString();
     const walletTxId = `wallet_sub_${key.toLowerCase()}_${nowMs}`;
+    const paymentIdToRecord = verifiedPay?.paymentId || `CREDITS_${nowMs}`;
+    const paymentMethodLabel =
+      checkout.mode === "activation_fee"
+        ? "Plan Activation Fees using credits"
+        : checkout.totalINR <= 0
+        ? "Invien Credits Wallet"
+        : "Razorpay + Invien Credits";
 
     const updatePayload = {
       walletBalance: remainingBalance,
@@ -551,17 +708,21 @@ async function executeWalletSubscriptionFulfillment({
       tier: key,
       creditsClaimed: true,
       subscriptionCompleted: true,
+      activationFeeUsed: true,
       autopayEnabled: false,
-      autopayStatus: "Active (Wallet)",
-      gatewayMandateId: existing.gatewayMandateId || `rzp_fee_${verifiedPay.paymentId}`,
-      lastPaymentId: verifiedPay.paymentId,
-      lastOrderId: verifiedPay.orderId || existing.lastOrderId || null,
-      lastPaymentSignatureVerified: Boolean(verifiedPay.signatureVerified),
-      lastPaymentAmount: verifiedPay.amountINR || breakdown.totalINR,
-      planActivationFeeBaseINR: breakdown.baseINR,
-      planActivationGstINR: breakdown.gstINR,
-      planActivationFeePaidINR: verifiedPay.amountINR || breakdown.totalINR,
-      lastPaymentMethod: "Plan Activation Fees using credits",
+      autopayStatus: checkout.totalINR <= 0 ? "Active (Wallet)" : "Active",
+      gatewayMandateId:
+        verifiedPay?.paymentId
+          ? `rzp_${verifiedPay.paymentId}`
+          : existing.gatewayMandateId || `wallet_${nowMs}`,
+      lastPaymentId: paymentIdToRecord,
+      lastOrderId: verifiedPay?.orderId || existing.lastOrderId || null,
+      lastPaymentSignatureVerified: Boolean(verifiedPay?.signatureVerified || checkout.totalINR <= 0),
+      lastPaymentAmount: checkout.totalINR <= 0 ? 0 : verifiedPay?.amountINR || checkout.totalINR,
+      planActivationFeeBaseINR: checkout.activationFeeINR,
+      planActivationGstINR: checkout.gstINR,
+      planActivationFeePaidINR: checkout.mode === "activation_fee" ? verifiedPay?.amountINR || checkout.totalINR : 0,
+      lastPaymentMethod: paymentMethodLabel,
       lastPaymentDate: nowIso,
       lastPlanUpgradeDate: existing.subscriptionCompleted ? nowIso : null,
       subscriptionStartDate: nowIso,
@@ -578,20 +739,20 @@ async function executeWalletSubscriptionFulfillment({
     tx.update(compRef, updatePayload);
 
     const paymentReceipt = {
-      paymentId: verifiedPay.paymentId,
-      orderId: verifiedPay.orderId || null,
-      signatureVerified: Boolean(verifiedPay.signatureVerified),
+      paymentId: paymentIdToRecord,
+      orderId: verifiedPay?.orderId || null,
+      signatureVerified: Boolean(verifiedPay?.signatureVerified || checkout.totalINR <= 0),
       companyId: cleanCompanyId,
       uid: resolvedActorUid || source,
       planTier: key,
       creditsCredited: 0,
       creditsDeducted: cost,
-      baseAmountINR: breakdown.baseINR,
-      gstAmountINR: breakdown.gstINR,
+      baseAmountINR: checkout.baseINR,
+      gstAmountINR: checkout.gstINR,
       gstRate: GST_RATE,
-      amountPaidINR: verifiedPay.amountINR || breakdown.totalINR,
+      amountPaidINR: checkout.totalINR <= 0 ? 0 : verifiedPay?.amountINR || checkout.totalINR,
       currency: "INR",
-      paymentMethod: "Plan Activation Fees using credits",
+      paymentMethod: paymentMethodLabel,
       status: "CAPTURED",
       fulfilled: true,
       source,
@@ -599,8 +760,10 @@ async function executeWalletSubscriptionFulfillment({
       verifiedAt: FieldValue.serverTimestamp(),
       createdAt: nowIso,
     };
-    tx.set(companyPaymentRef, paymentReceipt, { merge: true });
-    tx.set(globalPaymentRef, paymentReceipt, { merge: true });
+    const finalCompanyPayRef = companyPaymentRef || compRef.collection("payments").doc(paymentIdToRecord);
+    const finalGlobalPayRef = globalPaymentRef || db.collection("razorpay_transactions").doc(paymentIdToRecord);
+    tx.set(finalCompanyPayRef, paymentReceipt, { merge: true });
+    tx.set(finalGlobalPayRef, paymentReceipt, { merge: true });
 
     const walletTxRef = compRef.collection("wallet_transactions").doc(walletTxId);
     tx.set(walletTxRef, {
@@ -610,12 +773,15 @@ async function executeWalletSubscriptionFulfillment({
       amount: cost,
       balanceBefore: currentBalance,
       balanceAfter: remainingBalance,
-      activationFeeBaseINR: breakdown.baseINR,
-      gstAmountINR: breakdown.gstINR,
-      activationFeePaidINR: verifiedPay.amountINR || breakdown.totalINR,
-      razorpayPaymentId: verifiedPay.paymentId,
+      activationFeeBaseINR: checkout.activationFeeINR,
+      gstAmountINR: checkout.gstINR,
+      activationFeePaidINR: checkout.totalINR <= 0 ? 0 : verifiedPay?.amountINR || checkout.totalINR,
+      razorpayPaymentId: verifiedPay?.paymentId || null,
       planTier: key,
-      reason: `Plan Activation Fees using credits: ${plan.title} (Rs. ${breakdown.baseINR} + Rs. ${breakdown.gstINR.toFixed(2)} GST = Rs. ${(verifiedPay.amountINR || breakdown.totalINR).toFixed(2)})`,
+      reason:
+        checkout.mode === "activation_fee"
+          ? `Plan Activation Fees using credits: ${plan.title} (Rs. ${checkout.baseINR} + Rs. ${checkout.gstINR.toFixed(2)} GST = Rs. ${(verifiedPay?.amountINR || checkout.totalINR).toFixed(2)})`
+          : `${plan.title} subscription (${cost} Credits applied${checkout.totalINR > 0 ? ` + Rs. ${(verifiedPay?.amountINR || checkout.totalINR).toFixed(2)} paid` : ", fully paid via Credits"})`,
       createdAt: nowIso,
       createdTimestamp: FieldValue.serverTimestamp(),
     });
@@ -638,9 +804,10 @@ async function executeWalletSubscriptionFulfillment({
       alreadyFulfilled: false,
       plan,
       cost,
-      breakdown,
+      breakdown: checkout,
       remainingBalance,
-      paymentId: verifiedPay.paymentId,
+      paymentId: paymentIdToRecord,
+      paymentMethod: paymentMethodLabel,
     };
   });
 }
@@ -675,10 +842,52 @@ function createRazorpayRouter() {
         mode = "activation_fee",
         companyId = "",
         email = "",
+        useCredits,
       } = req.body || {};
 
       const tierKey = normalizePaidPlanTier(tier);
-      const breakdown = resolveAuthoritativeBreakdown(tierKey, mode);
+      const shouldUseCredits =
+        typeof useCredits === "boolean"
+          ? useCredits
+          : mode === "activation_fee" || mode === "credits_activation" || mode === "credits_discount";
+
+      let existingData = null;
+      if (String(companyId || "").trim() && isFirebaseAdminConfigured()) {
+        const snap = await getAdminFirestore()
+          .collection("companies")
+          .doc(String(companyId).trim())
+          .get();
+        if (snap.exists) {
+          existingData = snap.data() || {};
+        }
+      }
+
+      const breakdown = resolveAuthoritativeCheckout({
+        tierKey,
+        existingData,
+        useCredits: shouldUseCredits,
+        requestedMode: mode,
+      });
+
+      if (breakdown.zeroPaymentRequired) {
+        return res.json({
+          success: true,
+          zeroPaymentRequired: true,
+          orderId: null,
+          amount: 0,
+          amountINR: 0,
+          baseAmountINR: 0,
+          gstAmountINR: 0,
+          creditOffsetINR: breakdown.creditOffsetINR,
+          activationFeeINR: 0,
+          gstRate: GST_RATE,
+          currency: "INR",
+          keyId: creds.keyId,
+          tier: tierKey,
+          mode: breakdown.mode,
+        });
+      }
+
       const amountINR = breakdown.totalINR;
       const amountPaise = breakdown.totalPaise;
       const cleanReceipt = `inv_${tierKey.toLowerCase()}_${Date.now()}`.slice(0, 40);
@@ -697,14 +906,18 @@ function createRazorpayRouter() {
           notes: {
             companyId: String(companyId || "").slice(0, 120),
             planTier: tierKey,
-            mode: String(mode || "activation_fee"),
+            mode: breakdown.mode,
+            useCredits: String(Boolean(shouldUseCredits)),
+            creditOffsetINR: String(breakdown.creditOffsetINR || 0),
             email: String(email || "").slice(0, 120),
             baseAmountINR: String(breakdown.baseINR),
             gstAmountINR: String(breakdown.gstINR),
             gstRate: "18%",
             purpose:
-              mode === "activation_fee"
+              breakdown.mode === "activation_fee"
                 ? `Plan Activation Fees using credits (Rs. ${breakdown.baseINR} + Rs. ${breakdown.gstINR.toFixed(2)} GST = Rs. ${amountINR.toFixed(2)})`
+                : breakdown.creditOffsetINR > 0
+                ? `${tierKey} Subscription with Rs. ${breakdown.creditOffsetINR} Credits (Rs. ${breakdown.baseINR} + Rs. ${breakdown.gstINR.toFixed(2)} GST = Rs. ${amountINR.toFixed(2)})`
                 : `${tierKey} Monthly Subscription (Rs. ${breakdown.baseINR} + Rs. ${breakdown.gstINR.toFixed(2)} GST = Rs. ${amountINR.toFixed(2)})`,
           },
         }),
@@ -729,11 +942,13 @@ function createRazorpayRouter() {
         amountINR,
         baseAmountINR: breakdown.baseINR,
         gstAmountINR: breakdown.gstINR,
-        gstRate: breakdown.gstRate,
+        creditOffsetINR: breakdown.creditOffsetINR,
+        activationFeeINR: breakdown.activationFeeINR,
+        gstRate: GST_RATE,
         currency: orderData.currency || "INR",
         keyId: creds.keyId,
         tier: tierKey,
-        mode,
+        mode: breakdown.mode,
       });
     } catch (err) {
       console.error("[Razorpay] create-order error:", err);
@@ -760,11 +975,34 @@ function createRazorpayRouter() {
         razorpay_order_id = "",
         razorpay_payment_id = "",
         razorpay_signature = "",
+        companyId = "",
         tier = "Starter",
         mode = "activation_fee",
+        useCredits,
       } = req.body || {};
 
       const tierKey = normalizePaidPlanTier(tier);
+      const shouldUseCredits =
+        typeof useCredits === "boolean"
+          ? useCredits
+          : mode === "activation_fee" || mode === "credits_activation" || mode === "credits_discount";
+
+      let expectedAmountINR = null;
+      if (String(companyId || "").trim() && isFirebaseAdminConfigured()) {
+        const snap = await getAdminFirestore()
+          .collection("companies")
+          .doc(String(companyId).trim())
+          .get();
+        if (snap.exists) {
+          expectedAmountINR = resolveAuthoritativeCheckout({
+            tierKey,
+            existingData: snap.data() || {},
+            useCredits: shouldUseCredits,
+            requestedMode: mode,
+          }).totalINR;
+        }
+      }
+
       const verification = await verifyAndCaptureRazorpayPayment({
         creds,
         orderId: razorpay_order_id,
@@ -773,6 +1011,7 @@ function createRazorpayRouter() {
         tierKey,
         mode,
         requireOrderSignature: true,
+        expectedAmountINR,
       });
 
       return res.json({
@@ -906,27 +1145,43 @@ function createRazorpayRouter() {
       }
 
       const key = normalizePaidPlanTier(planTier);
-      const breakdown = resolveAuthoritativeBreakdown(key, "activation_fee");
-
-      const creds = getRazorpayAuthHeader();
-      if (!creds) {
-        return res.status(503).json({
+      const db = getAdminFirestore();
+      const preSnap = await db.collection("companies").doc(cleanCompanyId).get();
+      if (!preSnap.exists) {
+        return res.status(404).json({
           success: false,
-          error: "Razorpay server credentials are not configured.",
+          error: "Registered account record was not found.",
         });
       }
 
-      const verifiedPay = await verifyAndCaptureRazorpayPayment({
-        creds,
-        orderId: razorpayOrderId || "",
-        paymentId: razorpayPaymentId || "",
-        signature: razorpaySignature || "",
+      const checkout = resolveAuthoritativeCheckout({
         tierKey: key,
-        mode: "activation_fee",
-        requireOrderSignature: Boolean(razorpayOrderId || razorpaySignature),
+        existingData: preSnap.data() || {},
+        useCredits: true,
       });
 
-      const db = getAdminFirestore();
+      let verifiedPay = null;
+      if (checkout.totalINR > 0) {
+        const creds = getRazorpayAuthHeader();
+        if (!creds) {
+          return res.status(503).json({
+            success: false,
+            error: "Razorpay server credentials are not configured.",
+          });
+        }
+
+        verifiedPay = await verifyAndCaptureRazorpayPayment({
+          creds,
+          orderId: razorpayOrderId || "",
+          paymentId: razorpayPaymentId || "",
+          signature: razorpaySignature || "",
+          tierKey: key,
+          mode: checkout.mode,
+          requireOrderSignature: Boolean(razorpayOrderId || razorpaySignature),
+          expectedAmountINR: checkout.totalINR,
+        });
+      }
+
       const txResult = await executeWalletSubscriptionFulfillment({
         db,
         companyId: cleanCompanyId,
@@ -941,12 +1196,14 @@ function createRazorpayRouter() {
         alreadyFulfilled: Boolean(txResult.alreadyFulfilled),
         plan: txResult.plan,
         deductedCredits: txResult.cost,
-        activationFeeINR: breakdown.baseINR,
-        gstAmountINR: breakdown.gstINR,
-        totalPayableINR: verifiedPay.amountINR || breakdown.totalINR,
+        activationFeeINR: txResult.breakdown?.activationFeeINR ?? checkout.activationFeeINR,
+        creditOffsetINR: txResult.breakdown?.creditOffsetINR ?? checkout.creditOffsetINR,
+        gstAmountINR: txResult.breakdown?.gstINR ?? checkout.gstINR,
+        totalPayableINR:
+          checkout.totalINR <= 0 ? 0 : verifiedPay?.amountINR || checkout.totalINR,
         remainingBalance: txResult.remainingBalance,
         paymentId: txResult.paymentId,
-        paymentMethod: "Plan Activation Fees using credits",
+        paymentMethod: txResult.paymentMethod || "Invien Credits Wallet",
       });
     } catch (err) {
       console.error("[Razorpay] wallet-subscribe error:", err);
@@ -1123,7 +1380,11 @@ function createRazorpayWebhookHandler() {
             };
 
             try {
-              if (noteMode === "activation_fee" || noteMode === "credits_activation") {
+              if (
+                noteMode === "activation_fee" ||
+                noteMode === "credits_activation" ||
+                noteMode === "credits_discount"
+              ) {
                 await executeWalletSubscriptionFulfillment({
                   db,
                   companyId,
@@ -1199,6 +1460,7 @@ module.exports = {
   GST_RATE,
   RAZORPAY_PLAN_CATALOG,
   normalizePlanTier,
+  resolveAuthoritativeCheckout,
   resolveAuthoritativeBreakdown,
   resolveAuthoritativeAmountINR,
   timingSafeHexCompare,

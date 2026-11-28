@@ -72,6 +72,7 @@ function calculateCheckout({
   planId = "starter",
   billingCycle = "monthly",
   availableCredits = 0,
+  hasUsedActivationFee = false,
 }) {
   const normalizedPlan =
     SUBSCRIPTION_PLANS.find((p) => p.id === String(planId).toLowerCase()) ||
@@ -81,12 +82,17 @@ function calculateCheckout({
     ? normalizedPlan.annualInr
     : normalizedPlan.monthlyInr;
   const credits = Math.max(0, Number(availableCredits) || 0);
-  const canCoverWithCredits = !isAnnual && credits >= basePriceInr;
+  const canUseFirstTimeActivation =
+    !isAnnual && !hasUsedActivationFee && credits >= basePriceInr;
 
-  const creditsApplied = canCoverWithCredits ? basePriceInr : 0;
-  const taxableSubtotalInr = canCoverWithCredits
+  const creditsApplied = canUseFirstTimeActivation
+    ? basePriceInr
+    : !isAnnual && credits > 0
+    ? Math.min(credits, basePriceInr)
+    : 0;
+  const taxableSubtotalInr = canUseFirstTimeActivation
     ? normalizedPlan.activationFeeInr
-    : basePriceInr;
+    : Number(Math.max(0, basePriceInr - creditsApplied).toFixed(2));
   const gstAmountInr = Number((taxableSubtotalInr * 0.18).toFixed(2));
   const totalPayableInr = Number((taxableSubtotalInr + gstAmountInr).toFixed(2));
 
@@ -98,7 +104,7 @@ function calculateCheckout({
     basePriceInr,
     creditsApplied,
     remainingCreditsAfterPurchase: credits - creditsApplied,
-    activationFeeInr: canCoverWithCredits ? normalizedPlan.activationFeeInr : 0,
+    activationFeeInr: canUseFirstTimeActivation ? normalizedPlan.activationFeeInr : 0,
     taxableSubtotalInr,
     gstRatePercent: 18,
     gstAmountInr,
