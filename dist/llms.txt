@@ -12,8 +12,8 @@
 
 ## Subscription Plans & Pricing
 
-- **Starter Plan**: Rs. 499/month (or Rs. 4,999/year; $8/month). Includes 5 GB Cloud Asset Storage, 1 Solo Architect Seat, and multi-scene 3D streaming. Eligible verified workspaces receive Welcome Credits (1,600 Credits for Companies, 1,000 Credits for Individuals, valid 65 days; 1 Credit = Rs. 1), covering base rental with a Rs. 10 Plan Activation Fee + 18% GST (Rs. 11.80 total).
-- **Standard Plan**: Rs. 799/month (or Rs. 7,999/year; $14/month). Includes 15 GB Project Cloud Vault, 3 Collaborative Seats, priority 3D streaming, and full AR + BIM workflow support. Eligible verified workspaces using Welcome Credits pay Rs. 20 Plan Activation Fee + 18% GST (Rs. 23.60 total).
+- **Starter Plan**: Rs. 499/month (or Rs. 4,999/year; $8/month). Includes 3 GB Cloud Asset Storage, 1 Solo Architect Seat, and multi-scene 3D streaming. Eligible verified workspaces receive Welcome Credits (1,600 Credits for Companies, 1,000 Credits for Individuals, valid 65 days; 1 Credit = Rs. 1), covering base rental with a Rs. 10 Plan Activation Fee + 18% GST (Rs. 11.80 total).
+- **Standard Plan**: Rs. 799/month (or Rs. 7,999/year; $14/month). Includes 6 GB Project Cloud Vault, 3 Collaborative Seats, priority 3D streaming, and full AR + BIM workflow support. Eligible verified workspaces using Welcome Credits pay Rs. 20 Plan Activation Fee + 18% GST (Rs. 23.60 total).
 - [Create Studio Account](https://invien.prancevia.com/register): Register a Company or Individual studio workspace.
 - [Sign In](https://invien.prancevia.com/login): Access an existing Invien dashboard.
 

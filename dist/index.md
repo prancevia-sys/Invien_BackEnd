@@ -15,12 +15,12 @@ All paid invoices include statutory **18% GST** (GSTIN `27AAQCP3864J1ZQ`) with e
 
 ### Starter Plan
 - **Standard Rate**: Rs. 499/month (Annual: Rs. 4,999/year; International: $8/month)
-- **Resources**: 5 GB Project Cloud Asset Storage, 1 Solo Architect Seat, multi-scene 3D cloud streaming, Email & WhatsApp support.
+- **Resources**: 3 GB Project Cloud Asset Storage, 1 Solo Architect Seat, multi-scene 3D cloud streaming, Email & WhatsApp support.
 - **With Welcome Credits**: Rs. 10.00 Plan Activation Fee + Rs. 1.80 GST (18%) = **Rs. 11.80 total payable** (deducts 499 Credits from wallet).
 
 ### Standard Plan
 - **Standard Rate**: Rs. 799/month (Annual: Rs. 7,999/year; International: $14/month)
-- **Resources**: 15 GB Project Cloud Vault (3x capacity), 3 Collaborative Seats, priority 3D streaming, AR Technology Suite.
+- **Resources**: 6 GB Project Cloud Vault (2x capacity), 3 Collaborative Seats, priority 3D streaming, AR Technology Suite.
 - **With Welcome Credits**: Rs. 20.00 Plan Activation Fee + Rs. 3.60 GST (18%) = **Rs. 23.60 total payable** (deducts 799 Credits from wallet).
 
 ## Frequently Asked Questions
