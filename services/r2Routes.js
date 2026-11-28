@@ -7,6 +7,7 @@ const {
   resolveCompanyIdForUser,
   isUserAuthorizedForCompany,
   isFirebaseAdminConfigured,
+  getAdminFirestore,
 } = require("./firebaseAdmin");
 
 const MAX_PRESIGN_SIZE_BYTES = 2 * 1024 * 1024 * 1024; // 2 GB
@@ -53,6 +54,97 @@ function sanitizeFolder(folder = "assets") {
 function sanitizeFileName(name = "upload.bin") {
   const base = String(name || "upload.bin").split(/[\\/]/).pop() || "upload.bin";
   return base.replace(/[^a-zA-Z0-9.-]/g, "_") || "upload.bin";
+}
+
+function sanitizeOwnerSlug(raw = "") {
+  const slug = String(raw || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  return slug || "account";
+}
+
+function normalizeAccountRoot(accountType = "") {
+  return String(accountType || "").trim().toLowerCase() === "individual"
+    ? "individuals"
+    : "companies";
+}
+
+/**
+ * Resolves the authorized Cloudflare R2 storage folder prefix for a user/company/individual.
+ * Output prefix follows: companies/<slug> or individuals/<slug> (or admin/<slug> for admin-only uploads).
+ */
+async function resolveR2OwnerScope(decoded, requestedCompanyId = "", fallbackAccountType = "") {
+  const isAdmin = isDecodedTokenAdmin(decoded);
+  let targetCompanyId = String(requestedCompanyId || "").trim();
+
+  if (!targetCompanyId) {
+    targetCompanyId = String((await resolveCompanyIdForUser(decoded)) || "").trim();
+  }
+
+  if (!targetCompanyId) {
+    if (isAdmin) {
+      const adminSlug = sanitizeOwnerSlug(
+        decoded?.email?.split("@")[0] || decoded?.uid || "main-admin"
+      );
+      return {
+        companyId: "",
+        accountType: "Admin",
+        rootFolder: "admin",
+        ownerSlug: adminSlug,
+        prefix: `admin/${adminSlug}`,
+        isAdminScope: true,
+      };
+    }
+    return null;
+  }
+
+  const authorized = await isUserAuthorizedForCompany(decoded, targetCompanyId);
+  if (!authorized) {
+    const err = new Error("Forbidden: You are not authorized to access storage for this account.");
+    err.statusCode = 403;
+    throw err;
+  }
+
+  let accountType = fallbackAccountType || "Company";
+  let displayName = targetCompanyId;
+
+  if (isFirebaseAdminConfigured()) {
+    try {
+      const compSnap = await getAdminFirestore().collection("companies").doc(targetCompanyId).get();
+      if (compSnap.exists) {
+        const compData = compSnap.data() || {};
+        if (compData.accountType) {
+          accountType = compData.accountType;
+        }
+        if (compData.name) {
+          displayName = compData.name;
+        }
+      }
+    } catch (err) {
+      console.warn("[R2] Failed to read accountType from Firestore, using fallback:", err.message);
+    }
+  }
+
+  const rootFolder = normalizeAccountRoot(accountType);
+  const ownerSlug = sanitizeOwnerSlug(displayName || targetCompanyId);
+
+  return {
+    companyId: targetCompanyId,
+    accountType,
+    rootFolder,
+    ownerSlug,
+    prefix: `${rootFolder}/${ownerSlug}`,
+    isAdminScope: false,
+  };
+}
+
+function isOwnTempKey(key = "", uid = "") {
+  if (!key || !uid) return false;
+  if (key.startsWith(`temp_converter/${uid}/`)) return true;
+  const escapedUid = uid.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`^temp_converter/(companies|individuals)/[^/]+/${escapedUid}/`).test(key);
 }
 
 function extractR2Key(keyOrUrl, publicDomain) {
@@ -107,6 +199,7 @@ function createR2Router() {
         folder = "assets",
         sizeBytes = 0,
         companyId = "",
+        accountType = "",
       } = req.body || {};
 
       if (!fileName || typeof fileName !== "string") {
@@ -121,30 +214,46 @@ function createR2Router() {
         });
       }
 
-      const cleanFolder = sanitizeFolder(folder);
+      let cleanFolder = sanitizeFolder(folder);
       const isTempConverter = cleanFolder === "temp_converter" || cleanFolder.startsWith("temp_converter/");
       const decoded = req.firebaseUser;
 
-      if (!isTempConverter && !isDecodedTokenAdmin(decoded)) {
-        const targetCompanyId = String(companyId || (await resolveCompanyIdForUser(decoded)) || "").trim();
-        if (!targetCompanyId) {
-          return res.status(403).json({
-            success: false,
-            error: "No authorized company association found for this account.",
-          });
+      let ownerScope = null;
+      if (isTempConverter) {
+        try {
+          ownerScope = await resolveR2OwnerScope(decoded, companyId, accountType);
+        } catch (scopeErr) {
+          if (scopeErr?.statusCode === 403) {
+            return res.status(403).json({
+              success: false,
+              error: scopeErr.message,
+            });
+          }
         }
-        const authorized = await isUserAuthorizedForCompany(decoded, targetCompanyId);
-        if (!authorized) {
+      } else {
+        ownerScope = await resolveR2OwnerScope(decoded, companyId, accountType);
+        if (!ownerScope) {
           return res.status(403).json({
             success: false,
-            error: "Forbidden: You are not authorized to upload files for this company.",
+            error: "No authorized company or individual association found for this account.",
           });
         }
       }
 
       const cleanName = sanitizeFileName(fileName);
-      const uniquePrefix = isTempConverter && decoded?.uid ? `${decoded.uid}/` : "";
-      const key = `${cleanFolder}/${uniquePrefix}${Date.now()}-${cleanName}`;
+      let key = "";
+      if (isTempConverter) {
+        const tempOwner =
+          ownerScope && !ownerScope.isAdminScope ? `${ownerScope.prefix}/` : "";
+        const uidPart = decoded?.uid ? `${decoded.uid}/` : "";
+        key = `${cleanFolder}/${tempOwner}${uidPart}${Date.now()}-${cleanName}`;
+      } else {
+        if (cleanFolder.startsWith(`${ownerScope.prefix}/`)) {
+          cleanFolder = cleanFolder.slice(ownerScope.prefix.length + 1) || "assets";
+        }
+        key = `${ownerScope.prefix}/${cleanFolder}/${Date.now()}-${cleanName}`;
+      }
+
       const mimeType = String(contentType || "application/octet-stream").trim() || "application/octet-stream";
 
       const s3 = createS3Client(cfg);
@@ -164,10 +273,13 @@ function createR2Router() {
         fileUrl,
         contentType: mimeType,
         expiresIn: 900,
+        ownerPrefix: ownerScope?.prefix || "",
+        accountType: ownerScope?.accountType || "",
+        companyId: ownerScope?.companyId || "",
       });
     } catch (err) {
       console.error("[R2] presign-upload error:", err);
-      return res.status(500).json({
+      return res.status(err.statusCode || 500).json({
         success: false,
         error: err.message || "Failed to generate presigned Cloudflare R2 upload URL.",
       });
@@ -193,22 +305,26 @@ function createR2Router() {
       }
 
       const decoded = req.firebaseUser;
-      const isOwnTemp = key.startsWith(`temp_converter/${decoded.uid}/`);
+      const isOwnTemp = isOwnTempKey(key, decoded?.uid);
       const isAdmin = isDecodedTokenAdmin(decoded);
 
       if (!isAdmin && !isOwnTemp) {
-        const targetCompanyId = String(companyId || (await resolveCompanyIdForUser(decoded)) || "").trim();
-        if (!targetCompanyId) {
+        const ownerScope = await resolveR2OwnerScope(decoded, companyId);
+        if (!ownerScope) {
           return res.status(403).json({
             success: false,
-            error: "Forbidden: Only admins or authorized studio owners can delete persistent R2 objects.",
+            error: "Forbidden: Only admins or authorized studio/individual owners can delete persistent R2 objects.",
           });
         }
-        const authorized = await isUserAuthorizedForCompany(decoded, targetCompanyId);
-        if (!authorized) {
+
+        const isTenantScopedKey =
+          key.startsWith("companies/") ||
+          key.startsWith("individuals/") ||
+          key.startsWith("admin/");
+        if (isTenantScopedKey && !key.startsWith(`${ownerScope.prefix}/`)) {
           return res.status(403).json({
             success: false,
-            error: "Forbidden: You are not authorized to delete objects for this company.",
+            error: "Forbidden: You can only delete files stored inside your own account folder.",
           });
         }
       }
@@ -228,7 +344,7 @@ function createR2Router() {
       });
     } catch (err) {
       console.error("[R2] delete error:", err);
-      return res.status(500).json({
+      return res.status(err.statusCode || 500).json({
         success: false,
         error: err.message || "Failed to delete object from Cloudflare R2.",
       });
