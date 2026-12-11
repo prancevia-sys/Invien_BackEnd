@@ -21,7 +21,7 @@ const HOMEPAGE_LINK_HEADER = [
 ].join(", ");
 
 const KNOWN_SPA_ROUTE =
-  /^\/($|about|service|project|education|contact|terms|privacy|login|register|autopay|dashboard(\/.*)?|main-admin(\/.*)?)\/?$/i;
+  /^\/($|about|service|project|education|contact|terms|terms-and-conditions|privacy|privacy-policy|refund|refund-policy|cancellation|cancellation-policy|login|register|autopay|dashboard(\/.*)?|main-admin(\/.*)?)\/?$/i;
 
 function resolveStaticFile(relativePath, dirs) {
   for (const dir of dirs) {
