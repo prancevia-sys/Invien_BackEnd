@@ -852,6 +852,7 @@ async function executeWalletSubscriptionFulfillment({
   companyId,
   planTier = "Starter",
   verifiedPay = null,
+  idempotencyPaymentId = "",
   actorUid = "",
   source = "api",
 }) {
@@ -859,13 +860,14 @@ async function executeWalletSubscriptionFulfillment({
   const key = normalizePaidPlanTier(planTier);
   const plan = RAZORPAY_PLAN_CATALOG[key];
   const compRef = db.collection("companies").doc(cleanCompanyId);
+  const lookupPaymentId = String(verifiedPay?.paymentId || idempotencyPaymentId || "").trim();
 
   return db.runTransaction(async (tx) => {
-    const companyPaymentRef = verifiedPay?.paymentId
-      ? compRef.collection("payments").doc(verifiedPay.paymentId)
+    const companyPaymentRef = lookupPaymentId
+      ? compRef.collection("payments").doc(lookupPaymentId)
       : null;
-    const globalPaymentRef = verifiedPay?.paymentId
-      ? db.collection("razorpay_transactions").doc(verifiedPay.paymentId)
+    const globalPaymentRef = lookupPaymentId
+      ? db.collection("razorpay_transactions").doc(lookupPaymentId)
       : null;
 
     const reads = [tx.get(compRef)];
@@ -901,11 +903,22 @@ async function executeWalletSubscriptionFulfillment({
           alreadyFulfilled: true,
           plan: fulfilledPlan,
           cost: Number(gData.creditsDeducted ?? cost),
-          breakdown: checkout,
+          breakdown: {
+            ...checkout,
+            activationFeeAmount: Number(gData.activationFeeAmount ?? checkout.activationFeeAmount ?? 0),
+            activationFeeINR: Number(gData.baseAmountINR ?? checkout.activationFeeINR ?? 0),
+            creditOffsetAmount: Number(gData.creditOffsetAmount ?? checkout.creditOffsetAmount ?? 0),
+            creditOffsetINR: Number(gData.creditOffsetAmount ?? checkout.creditOffsetINR ?? 0),
+            taxAmount: Number(gData.taxAmount ?? checkout.taxAmount ?? 0),
+            taxLabel: gData.taxLabel || checkout.taxLabel,
+            gstINR: Number(gData.gstAmountINR ?? checkout.gstINR ?? 0),
+          },
           remainingBalance: Number(existing.walletBalance ?? 0),
           paymentId: verifiedPay?.paymentId || gData.paymentId,
           invoiceNumber: gData.invoiceNumber || null,
           currency: gData.currency || checkout.currency,
+          totalPaid: Number(gData.amountPaid ?? 0),
+          paymentMethod: gData.paymentMethod || "Razorpay",
         };
       }
     }
@@ -918,11 +931,22 @@ async function executeWalletSubscriptionFulfillment({
           alreadyFulfilled: true,
           plan: fulfilledPlan,
           cost: Number(cData.creditsDeducted ?? cost),
-          breakdown: checkout,
+          breakdown: {
+            ...checkout,
+            activationFeeAmount: Number(cData.activationFeeAmount ?? checkout.activationFeeAmount ?? 0),
+            activationFeeINR: Number(cData.baseAmountINR ?? checkout.activationFeeINR ?? 0),
+            creditOffsetAmount: Number(cData.creditOffsetAmount ?? checkout.creditOffsetAmount ?? 0),
+            creditOffsetINR: Number(cData.creditOffsetAmount ?? checkout.creditOffsetINR ?? 0),
+            taxAmount: Number(cData.taxAmount ?? checkout.taxAmount ?? 0),
+            taxLabel: cData.taxLabel || checkout.taxLabel,
+            gstINR: Number(cData.gstAmountINR ?? checkout.gstINR ?? 0),
+          },
           remainingBalance: Number(existing.walletBalance ?? 0),
           paymentId: verifiedPay?.paymentId || cData.paymentId,
           invoiceNumber: cData.invoiceNumber || null,
           currency: cData.currency || checkout.currency,
+          totalPaid: Number(cData.amountPaid ?? 0),
+          paymentMethod: cData.paymentMethod || "Razorpay",
         };
       }
     }
@@ -937,6 +961,30 @@ async function executeWalletSubscriptionFulfillment({
     const now = new Date();
     const nowMs = now.getTime();
     const nowIso = now.toISOString();
+
+    // Prevent accidental double-click duplicate credit deductions on zero-rupee renewals within 20s
+    const lastPayMs = existing.lastPaymentDate ? new Date(existing.lastPaymentDate).getTime() : 0;
+    if (
+      !lookupPaymentId &&
+      checkout.totalAmount <= 0 &&
+      existing.subscriptionCompleted === true &&
+      existing.planTier === key &&
+      lastPayMs > 0 &&
+      nowMs - lastPayMs < 20000
+    ) {
+      return {
+        alreadyFulfilled: true,
+        plan,
+        cost: Number(cost),
+        breakdown: checkout,
+        remainingBalance: Number(existing.walletBalance ?? 0),
+        paymentId: existing.lastPaymentId || null,
+        invoiceNumber: existing.lastInvoiceNumber || null,
+        currency: existing.lastPaymentCurrency || checkout.currency,
+        totalPaid: Number(existing.lastPaymentAmount ?? 0),
+        paymentMethod: existing.lastPaymentMethod || "Invien Credits Wallet",
+      };
+    }
     const expiryIso = existing.creditsExpiryDate;
     if (expiryIso && nowMs > new Date(expiryIso).getTime()) {
       const err = new Error("Your Invien Wallet credits expired after 65 days. Please subscribe via Razorpay.");
@@ -1530,6 +1578,59 @@ function createRazorpayRouter() {
         });
       }
 
+      const cleanPaymentId = String(razorpayPaymentId || "").trim();
+      if (cleanPaymentId) {
+        const [globalPaySnap, companyPaySnap] = await Promise.all([
+          db.collection("razorpay_transactions").doc(cleanPaymentId).get(),
+          db.collection("companies").doc(cleanCompanyId).collection("payments").doc(cleanPaymentId).get(),
+        ]);
+
+        const globalData = globalPaySnap.exists ? globalPaySnap.data() || {} : null;
+        if (globalData?.companyId && globalData.companyId !== cleanCompanyId) {
+          return res.status(409).json({
+            success: false,
+            error: "This Razorpay Payment ID has already been redeemed on another account.",
+          });
+        }
+
+        const fulfilledRecord =
+          globalData?.fulfilled === true
+            ? globalData
+            : companyPaySnap.exists &&
+              (companyPaySnap.data()?.fulfilled === true || companyPaySnap.data()?.status === "CAPTURED")
+            ? companyPaySnap.data() || {}
+            : null;
+
+        if (fulfilledRecord) {
+          const preData = preSnap.data() || {};
+          const fulfilledKey = normalizePaidPlanTier(fulfilledRecord.planTier || key);
+          const fulfilledPlan = RAZORPAY_PLAN_CATALOG[fulfilledKey] || RAZORPAY_PLAN_CATALOG[key];
+          const paidCurr = fulfilledRecord.currency || preData.lastPaymentCurrency || "INR";
+          const paidAmt = Number(fulfilledRecord.amountPaid ?? 0);
+          return res.json({
+            success: true,
+            alreadyFulfilled: true,
+            plan: fulfilledPlan,
+            currency: paidCurr,
+            billingRegion: fulfilledRecord.billingRegion || preData.billingRegion || "india",
+            invoiceNumber: fulfilledRecord.invoiceNumber || preData.lastInvoiceNumber || null,
+            deductedCredits: Number(fulfilledRecord.creditsDeducted ?? fulfilledPlan.priceINR ?? 0),
+            activationFeeAmount: Number(fulfilledRecord.activationFeeAmount ?? 0),
+            activationFeeINR: Number(fulfilledRecord.baseAmountINR ?? fulfilledRecord.activationFeeAmount ?? 0),
+            creditOffsetAmount: Number(fulfilledRecord.creditOffsetAmount ?? 0),
+            creditOffsetINR: Number(fulfilledRecord.creditOffsetAmount ?? 0),
+            taxAmount: Number(fulfilledRecord.taxAmount ?? 0),
+            taxLabel: fulfilledRecord.taxLabel || (paidCurr === "USD" ? "Export of Services (0% GST)" : "GST (18%)"),
+            gstAmountINR: Number(fulfilledRecord.gstAmountINR ?? fulfilledRecord.taxAmount ?? 0),
+            totalPayable: paidAmt,
+            totalPayableINR: paidCurr === "INR" ? paidAmt : 0,
+            remainingBalance: Number(preData.walletBalance ?? 0),
+            paymentId: fulfilledRecord.paymentId || cleanPaymentId,
+            paymentMethod: fulfilledRecord.paymentMethod || "Razorpay",
+          });
+        }
+      }
+
       const checkout = resolveAuthoritativeCheckout({
         tierKey: key,
         existingData: preSnap.data() || {},
@@ -1549,7 +1650,7 @@ function createRazorpayRouter() {
         verifiedPay = await verifyAndCaptureRazorpayPayment({
           creds,
           orderId: razorpayOrderId || "",
-          paymentId: razorpayPaymentId || "",
+          paymentId: cleanPaymentId,
           signature: razorpaySignature || "",
           tierKey: key,
           mode: checkout.mode,
@@ -1564,13 +1665,16 @@ function createRazorpayRouter() {
         companyId: cleanCompanyId,
         planTier: key,
         verifiedPay,
+        idempotencyPaymentId: cleanPaymentId,
         actorUid: decoded.uid,
         source: "api_wallet_subscribe",
       });
 
       const paidCurrency = txResult.currency || checkout.currency;
       const paidTotal =
-        checkout.totalAmount <= 0
+        txResult.totalPaid !== undefined
+          ? txResult.totalPaid
+          : checkout.totalAmount <= 0
           ? 0
           : verifiedPay?.amount !== undefined
           ? verifiedPay.amount
