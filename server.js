@@ -23,6 +23,79 @@ const HOMEPAGE_LINK_HEADER = [
 const KNOWN_SPA_ROUTE =
   /^\/($|about|service|project|education|contact|terms|terms-and-conditions|privacy|privacy-policy|refund|refund-policy|cancellation|cancellation-policy|login|register|autopay|dashboard(\/.*)?|main-admin(\/.*)?)\/?$/i;
 
+const POLICY_SSR_PAGES = {
+  terms: {
+    title: "Terms & Conditions — Invien by Prancevia Private Limited",
+    heading: "Terms & Conditions",
+    body: `<main style="max-width:760px;margin:48px auto;padding:24px;font-family:sans-serif;line-height:1.6;color:#27272a">
+      <h1>Terms &amp; Conditions</h1>
+      <p><strong>Effective Date:</strong> January 1, 2026 &bull; <strong>Operator:</strong> Prancevia Private Limited (CIN: U62011MH2025PTC461331 &bull; GSTIN: 27AAQCP3864J1ZQ)</p>
+      <h2>1. Acceptance of Terms &amp; Eligibility</h2>
+      <p>These Terms &amp; Conditions govern access to prancevia.com, invien.prancevia.com, and all software, cloud 3D visualization, BIM, and spatial workspace services provided by Prancevia Private Limited. By registering, accessing our platform, or making a payment, you confirm that you are at least 18 years old or an authorized representative of an organization and agree to these Terms.</p>
+      <h2>2. Account Verification &amp; Prohibited Uses</h2>
+      <p>Accounts undergo verification before workspace activation. Users must not reverse-engineer, disrupt, or exploit servers or payment systems, upload unlawful or malicious content, or attempt unauthorized access to another tenant workspace.</p>
+      <h2>3. Intellectual Property</h2>
+      <p>Prancevia Private Limited claims zero ownership over customer 3D models, CAD drawings, or BIM assemblies. Platform source code, interfaces, and trademarks belong exclusively to Prancevia Private Limited.</p>
+      <h2>4. Pricing, Subscriptions &amp; Payment Terms</h2>
+      <p>Starter (Rs. 499/mo India; $8/mo International) and Standard (Rs. 799/mo India; $14/mo International) plans and applicable activation fees (Rs. 10/Rs. 20 + 18% GST in India; $2 Company / $1 Individual USD internationally with 0% export tax) are processed securely via authorized payment gateways including Razorpay.</p>
+      <h2>5. Refunds &amp; Cancellations</h2>
+      <p>Subscriptions may be cancelled anytime prior to renewal. Approved refunds for duplicate charges or eligible claims are processed within 5 to 7 business days per our Refund Policy and Cancellation Policy.</p>
+      <h2>6. Limitation of Liability &amp; Indemnification</h2>
+      <p>Services are provided on an as-is basis. To the maximum extent permitted by law, Prancevia Private Limited shall not be liable for indirect or consequential damages, and aggregate liability shall not exceed fees paid in the preceding 3 months.</p>
+      <h2>7. Governing Law &amp; Jurisdiction</h2>
+      <p>These Terms are governed by the laws of India with exclusive jurisdiction of courts in Nagpur, Maharashtra, India.</p>
+      <h2>8. Contact Details</h2>
+      <p>Prancevia Private Limited &bull; Wainganga Incubation Foundation, Near Gumgaon Railway Station, Dongargaon, Wardha Road, Nagpur, Maharashtra 441108, India &bull; Email: prancevia@gmail.com &bull; Phone: +91 99213 17282.</p>
+      <p><a href="/privacy-policy">Privacy Policy</a> | <a href="/refund-policy">Refund Policy</a> | <a href="/cancellation-policy">Cancellation Policy</a></p>
+    </main>`,
+  },
+  privacy: {
+    title: "Privacy Policy — Invien by Prancevia Private Limited",
+    heading: "Privacy Policy",
+    body: `<main style="max-width:760px;margin:48px auto;padding:24px;font-family:sans-serif;line-height:1.6;color:#27272a">
+      <h1>Privacy Policy</h1>
+      <p><strong>Effective Date:</strong> January 1, 2026 &bull; <strong>Prancevia Private Limited</strong> (CIN: U62011MH2025PTC461331 &bull; GSTIN: 27AAQCP3864J1ZQ)</p>
+      <p>Prancevia Private Limited collects registration details, authentication tokens, and payment transaction references via PCI-DSS compliant Razorpay to deliver SaaS workspaces and tax invoices. Card numbers and CVVs are never stored on our servers. We use essential cookies/session storage, do not sell personal data, protect files via TLS and tenant-isolated Cloudflare R2 storage, and honor user data access/deletion rights.</p>
+      <p>Grievance Contact: prancevia@gmail.com &bull; +91 99213 17282 &bull; Wainganga Incubation Foundation, Wardha Road, Nagpur, Maharashtra 441108, India.</p>
+      <p><a href="/terms-and-conditions">Terms &amp; Conditions</a> | <a href="/refund-policy">Refund Policy</a> | <a href="/cancellation-policy">Cancellation Policy</a></p>
+    </main>`,
+  },
+  refund: {
+    title: "Refund Policy — Invien by Prancevia Private Limited",
+    heading: "Refund Policy",
+    body: `<main style="max-width:760px;margin:48px auto;padding:24px;font-family:sans-serif;line-height:1.6;color:#27272a">
+      <h1>Refund Policy</h1>
+      <p><strong>Prancevia Private Limited</strong> (CIN: U62011MH2025PTC461331 &bull; GSTIN: 27AAQCP3864J1ZQ)</p>
+      <p>Approved refunds for duplicate charges, failed provisioning, or eligible first-time claims within 7 days are initiated to the original payment method via Razorpay within 5 to 7 business days. Contact prancevia@gmail.com or +91 99213 17282.</p>
+      <p><a href="/terms-and-conditions">Terms &amp; Conditions</a> | <a href="/privacy-policy">Privacy Policy</a> | <a href="/cancellation-policy">Cancellation Policy</a></p>
+    </main>`,
+  },
+  cancellation: {
+    title: "Cancellation Policy — Invien by Prancevia Private Limited",
+    heading: "Cancellation Policy",
+    body: `<main style="max-width:760px;margin:48px auto;padding:24px;font-family:sans-serif;line-height:1.6;color:#27272a">
+      <h1>Cancellation Policy</h1>
+      <p><strong>Prancevia Private Limited</strong> (CIN: U62011MH2025PTC461331 &bull; GSTIN: 27AAQCP3864J1ZQ)</p>
+      <p>Subscriptions have zero lock-in contracts and may be cancelled anytime prior to the next billing date from the workspace dashboard or by emailing prancevia@gmail.com (+91 99213 17282). Access continues through the current paid cycle with no further renewal charges.</p>
+      <p><a href="/terms-and-conditions">Terms &amp; Conditions</a> | <a href="/privacy-policy">Privacy Policy</a> | <a href="/refund-policy">Refund Policy</a></p>
+    </main>`,
+  },
+};
+
+function injectPolicyHtml(indexHtml, reqPath) {
+  const clean = String(reqPath || "").replace(/\/+$/, "").toLowerCase();
+  let key = "";
+  if (clean === "/terms" || clean === "/terms-and-conditions") key = "terms";
+  else if (clean === "/privacy" || clean === "/privacy-policy") key = "privacy";
+  else if (clean === "/refund" || clean === "/refund-policy") key = "refund";
+  else if (clean === "/cancellation" || clean === "/cancellation-policy") key = "cancellation";
+  if (!key || !POLICY_SSR_PAGES[key]) return null;
+  const page = POLICY_SSR_PAGES[key];
+  return indexHtml
+    .replace(/<title>[\s\S]*?<\/title>/i, `<title>${page.title}</title>`)
+    .replace('<div id="root"></div>', `<div id="root">${page.body}</div>`);
+}
+
 function resolveStaticFile(relativePath, dirs) {
   for (const dir of dirs) {
     const candidate = path.join(dir, relativePath);
@@ -152,6 +225,28 @@ app.use((req, res, next) => {
   if (KNOWN_SPA_ROUTE.test(req.path)) {
     const indexPath = resolveStaticFile("index.html", staticDirs);
     if (indexPath) {
+      const policyCheck = req.path.toLowerCase().replace(/\/+$/, "");
+      if (
+        policyCheck === "/terms" ||
+        policyCheck === "/terms-and-conditions" ||
+        policyCheck === "/privacy" ||
+        policyCheck === "/privacy-policy" ||
+        policyCheck === "/refund" ||
+        policyCheck === "/refund-policy" ||
+        policyCheck === "/cancellation" ||
+        policyCheck === "/cancellation-policy"
+      ) {
+        try {
+          const rawHtml = fs.readFileSync(indexPath, "utf8");
+          const ssrHtml = injectPolicyHtml(rawHtml, req.path);
+          if (ssrHtml) {
+            res.setHeader("Content-Type", "text/html; charset=utf-8");
+            return res.status(200).send(ssrHtml);
+          }
+        } catch (ssrErr) {
+          console.warn("Policy SSR injection fallback error:", ssrErr.message);
+        }
+      }
       return res.status(200).sendFile(indexPath);
     }
   }
