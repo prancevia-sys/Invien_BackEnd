@@ -45,8 +45,9 @@ All paid invoices include statutory **18% GST** (GSTIN `27AAQCP3864J1ZQ`) with e
 
 ## Contact Details
 
-- **Email**: [prancevia@gmail.com](mailto:prancevia@gmail.com)
-- **Phone**: [+91 99213 17282](tel:+919921317282)
+- **Email**: [invien.office@gmail.com](mailto:invien.office@gmail.com)
+- **Phone**: [+91 9529248894](tel:+919529248894)
 - **Office Address**: Wainganga Incubation Foundation, Near Gumgaon Railway Station, Dongargaon, Wardha Road, Nagpur, Maharashtra 441108, India
+- **2nd Office**: Rashtrasant Tukadoji Maharaj Nagpur University (RTMNU), INCUBEIN Foundation, University Campus, Amravati Road, Nagpur, Maharashtra, India
 - **Corporate Site**: [https://prancevia.com/](https://prancevia.com/)
 - **LinkedIn**: [https://www.linkedin.com/company/prancevia/](https://www.linkedin.com/company/prancevia/)

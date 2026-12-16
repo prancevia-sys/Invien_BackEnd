@@ -9,6 +9,8 @@ const PLATFORM_INFO = {
   corporateWebsite: "https://prancevia.com",
   headquarters:
     "Wainganga Incubation Foundation, Near Gumgaon Railway Station, Dongargaon, Wardha Road, Nagpur, Maharashtra 441108, India",
+  secondOffice:
+    "Rashtrasant Tukadoji Maharaj Nagpur University (RTMNU), INCUBEIN Foundation, University Campus, Amravati Road, Nagpur, Maharashtra, India",
   capabilities: [
     "Real-time interactive 3D architectural walkthroughs",
     "2D CAD drawings synchronized with 3D spatial environments",
@@ -176,9 +178,10 @@ function runMcpTool(name, args = {}) {
       return calculateCheckout(args);
     case "get_contact_and_legal_links":
       return {
-        email: "mailto:prancevia@gmail.com",
-        phone: "tel:+919921317282",
+        email: "mailto:invien.office@gmail.com",
+        phone: "tel:+919529248894",
         address: PLATFORM_INFO.headquarters,
+        secondOffice: PLATFORM_INFO.secondOffice,
         linkedin: "https://www.linkedin.com/company/prancevia/",
         corporateSite: PLATFORM_INFO.corporateWebsite,
         terms: PLATFORM_INFO.links.terms,

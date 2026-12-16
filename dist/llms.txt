@@ -19,7 +19,7 @@
 
 ## Contact & Legal
 
-- [Contact Us](https://invien.prancevia.com/contact): Direct email (`prancevia@gmail.com`), phone (`+91 99213 17282`), and registered office at Wainganga Incubation Foundation, Near Gumgaon Railway Station, Dongargaon, Wardha Road, Nagpur, Maharashtra 441108, India.
+- [Contact Us](https://invien.prancevia.com/contact): Direct email (`invien.office@gmail.com`), phone (`+91 9529248894`), registered office at Wainganga Incubation Foundation, Near Gumgaon Railway Station, Dongargaon, Wardha Road, Nagpur, Maharashtra 441108, India, and 2nd office at Rashtrasant Tukadoji Maharaj Nagpur University (RTMNU), INCUBEIN Foundation, University Campus, Amravati Road, Nagpur, Maharashtra, India.
 - [Terms of Service](https://invien.prancevia.com/terms): Account responsibilities, IP ownership guarantees (studios retain full ownership of all uploaded 3D/BIM models), and platform SLA.
 - [Privacy Policy](https://invien.prancevia.com/privacy): 256-bit SSL transport encryption, strict tenant-isolated Cloudflare R2 asset storage, and data privacy contact.
 

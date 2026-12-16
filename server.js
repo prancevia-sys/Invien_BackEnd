@@ -45,7 +45,7 @@ const POLICY_SSR_PAGES = {
       <h2>7. Governing Law &amp; Jurisdiction</h2>
       <p>These Terms are governed by the laws of India with exclusive jurisdiction of courts in Nagpur, Maharashtra, India.</p>
       <h2>8. Contact Details</h2>
-      <p>Prancevia Private Limited &bull; Wainganga Incubation Foundation, Near Gumgaon Railway Station, Dongargaon, Wardha Road, Nagpur, Maharashtra 441108, India &bull; Email: prancevia@gmail.com &bull; Phone: +91 99213 17282.</p>
+      <p>Prancevia Private Limited &bull; Registered Office: Wainganga Incubation Foundation, Near Gumgaon Railway Station, Dongargaon, Wardha Road, Nagpur, Maharashtra 441108, India &bull; 2nd Office: Rashtrasant Tukadoji Maharaj Nagpur University (RTMNU), INCUBEIN Foundation, University Campus, Amravati Road, Nagpur, Maharashtra, India &bull; Email: invien.office@gmail.com &bull; Phone: +91 9529248894.</p>
       <p><a href="/privacy-policy">Privacy Policy</a> | <a href="/refund-policy">Refund Policy</a> | <a href="/cancellation-policy">Cancellation Policy</a></p>
     </main>`,
   },
@@ -56,7 +56,7 @@ const POLICY_SSR_PAGES = {
       <h1>Privacy Policy</h1>
       <p><strong>Effective Date:</strong> January 1, 2026 &bull; <strong>Prancevia Private Limited</strong> (CIN: U62011MH2025PTC461331 &bull; GSTIN: 27AAQCP3864J1ZQ)</p>
       <p>Prancevia Private Limited collects registration details, authentication tokens, and payment transaction references via PCI-DSS compliant Razorpay to deliver SaaS workspaces and tax invoices. Card numbers and CVVs are never stored on our servers. We use essential cookies/session storage, do not sell personal data, protect files via TLS and tenant-isolated Cloudflare R2 storage, and honor user data access/deletion rights.</p>
-      <p>Grievance Contact: prancevia@gmail.com &bull; +91 99213 17282 &bull; Wainganga Incubation Foundation, Wardha Road, Nagpur, Maharashtra 441108, India.</p>
+      <p>Grievance Contact: invien.office@gmail.com &bull; +91 9529248894 &bull; Wainganga Incubation Foundation, Wardha Road, Nagpur, Maharashtra 441108, India &bull; 2nd Office: RTMNU INCUBEIN Foundation, Amravati Road, Nagpur, Maharashtra, India.</p>
       <p><a href="/terms-and-conditions">Terms &amp; Conditions</a> | <a href="/refund-policy">Refund Policy</a> | <a href="/cancellation-policy">Cancellation Policy</a></p>
     </main>`,
   },
@@ -66,7 +66,7 @@ const POLICY_SSR_PAGES = {
     body: `<main style="max-width:760px;margin:48px auto;padding:24px;font-family:sans-serif;line-height:1.6;color:#27272a">
       <h1>Refund Policy</h1>
       <p><strong>Prancevia Private Limited</strong> (CIN: U62011MH2025PTC461331 &bull; GSTIN: 27AAQCP3864J1ZQ)</p>
-      <p>Approved refunds for duplicate charges, failed provisioning, or eligible first-time claims within 7 days are initiated to the original payment method via Razorpay within 5 to 7 business days. Contact prancevia@gmail.com or +91 99213 17282.</p>
+      <p>Approved refunds for duplicate charges, failed provisioning, or eligible first-time claims within 7 days are initiated to the original payment method via Razorpay within 5 to 7 business days. Contact invien.office@gmail.com or +91 9529248894.</p>
       <p><a href="/terms-and-conditions">Terms &amp; Conditions</a> | <a href="/privacy-policy">Privacy Policy</a> | <a href="/cancellation-policy">Cancellation Policy</a></p>
     </main>`,
   },
@@ -76,7 +76,7 @@ const POLICY_SSR_PAGES = {
     body: `<main style="max-width:760px;margin:48px auto;padding:24px;font-family:sans-serif;line-height:1.6;color:#27272a">
       <h1>Cancellation Policy</h1>
       <p><strong>Prancevia Private Limited</strong> (CIN: U62011MH2025PTC461331 &bull; GSTIN: 27AAQCP3864J1ZQ)</p>
-      <p>Subscriptions have zero lock-in contracts and may be cancelled anytime prior to the next billing date from the workspace dashboard or by emailing prancevia@gmail.com (+91 99213 17282). Access continues through the current paid cycle with no further renewal charges.</p>
+      <p>Subscriptions have zero lock-in contracts and may be cancelled anytime prior to the next billing date from the workspace dashboard or by emailing invien.office@gmail.com (+91 9529248894). Access continues through the current paid cycle with no further renewal charges.</p>
       <p><a href="/terms-and-conditions">Terms &amp; Conditions</a> | <a href="/privacy-policy">Privacy Policy</a> | <a href="/refund-policy">Refund Policy</a></p>
     </main>`,
   },
