@@ -6,7 +6,7 @@ Invien (by **Prancevia Private Limited**) unifies architectural 2D drawings, BIM
 
 - **Interactive 3D Walkthroughs**: Convert static architectural designs into real-time navigable 3D scenes for stakeholder reviews.
 - **2D Drawings to Spatial Environments**: Synchronize CAD plans, blueprints, and 3D geometry in a single repository.
-- **Strict Asset Isolation**: Tenant-isolated Cloudflare R2 project vaults with enterprise access control (`allowSceneOpen`, `allowSceneDownload`) and 256-bit SSL encryption.
+- **Strict Asset Isolation**: Tenant-isolated encrypted project vaults with enterprise access control (`allowSceneOpen`, `allowSceneDownload`) and 256-bit SSL encryption.
 - **Unity Desktop + Web Dashboard Sync**: Build scenes in Invien Studio (Windows) and manage team seats, subscriptions, and GST invoices on the web.
 
 ## Subscription Plans (INR / USD)
