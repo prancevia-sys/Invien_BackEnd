@@ -1,4 +1,5 @@
 const express = require("express");
+const nodemailer = require("nodemailer");
 const {
   getAdminAuth,
   getAdminFirestore,
@@ -8,9 +9,13 @@ const {
 const RATE_WINDOW_MS = 15 * 60 * 1000;
 const MAX_ATTEMPTS_PER_IP = 20;
 const MAX_ATTEMPTS_PER_PHONE = 8;
+const MAX_RESET_PER_IP = 12;
+const MAX_RESET_PER_EMAIL = 5;
 
 const ipAttempts = new Map();
 const phoneAttempts = new Map();
+const resetIpAttempts = new Map();
+const resetEmailAttempts = new Map();
 
 function getClientIp(req) {
   const fwd = req.headers["x-forwarded-for"];
@@ -36,6 +41,133 @@ function checkRateLimit(store, key, limit) {
 
 function normalizePhoneDigits(raw) {
   return String(raw || "").replace(/\D/g, "");
+}
+
+function escapeHtml(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function getSmtpConfig() {
+  const user = (process.env.SMTP_USER || process.env.GMAIL_USER || "").trim();
+  const pass = (process.env.SMTP_PASS || process.env.GMAIL_APP_PASSWORD || "").trim();
+  const host = (process.env.SMTP_HOST || "smtp.gmail.com").trim();
+  const port = Number(process.env.SMTP_PORT || 465);
+  const secure = process.env.SMTP_SECURE !== undefined
+    ? String(process.env.SMTP_SECURE).toLowerCase() === "true"
+    : port === 465;
+  const from = (process.env.SMTP_FROM || (user ? `"Invien" <${user}>` : "")).trim();
+  const replyTo = (process.env.SMTP_REPLY_TO || user || "").trim();
+  return {
+    configured: Boolean(user && pass),
+    host,
+    port,
+    secure,
+    user,
+    pass,
+    from,
+    replyTo,
+  };
+}
+
+function buildResetPasswordEmailHtml({ email, resetUrl, siteBase }) {
+  const safeEmail = escapeHtml(email);
+  const safeUrl = escapeHtml(resetUrl);
+  const logoUrl = `${siteBase}/Invien_Logo.png`;
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reset your Invien password</title>
+</head>
+<body style="margin:0;padding:0;background-color:#F4F6FA;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0F172A;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#F4F6FA;padding:36px 16px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:540px;background-color:#FFFFFF;border:1px solid #E2E8F0;border-radius:16px;overflow:hidden;box-shadow:0 8px 24px rgba(15,23,42,0.06);">
+          <tr>
+            <td style="padding:28px 32px 20px 32px;border-bottom:1px solid #F1F5F9;">
+              <table role="presentation" cellspacing="0" cellpadding="0">
+                <tr>
+                  <td style="vertical-align:middle;padding-right:12px;">
+                    <img src="${logoUrl}" alt="Invien" width="38" height="38" style="display:block;border-radius:10px;border:1px solid #E2E8F0;background:#EFF6FF;" />
+                  </td>
+                  <td style="vertical-align:middle;">
+                    <div style="font-size:18px;font-weight:800;letter-spacing:-0.02em;color:#0F172A;">Invien</div>
+                    <div style="font-size:11px;font-weight:600;color:#64748B;">by Prancevia Private Limited</div>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <tr>
+            <td style="padding:28px 32px;">
+              <h1 style="margin:0 0 12px 0;font-size:21px;font-weight:800;color:#0F172A;line-height:1.3;">
+                Reset your password
+              </h1>
+              <p style="margin:0 0 16px 0;font-size:14px;line-height:1.6;color:#475569;">
+                We received a request to reset the Invien account password associated with <strong style="color:#0F172A;">${safeEmail}</strong>.
+              </p>
+
+              <table role="presentation" cellspacing="0" cellpadding="0" style="margin:24px 0;">
+                <tr>
+                  <td align="center" style="border-radius:12px;background-color:#2563EB;">
+                    <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:13px 28px;font-size:14px;font-weight:700;color:#FFFFFF;text-decoration:none;border-radius:12px;">
+                      Reset Password
+                    </a>
+                  </td>
+                </tr>
+              </table>
+
+              <p style="margin:0 0 12px 0;font-size:12px;line-height:1.6;color:#64748B;">
+                This password reset link expires in 1 hour and can only be used once. If you did not request a password reset, you can safely ignore this email — your password will remain unchanged.
+              </p>
+
+              <div style="margin-top:20px;padding:12px 14px;background-color:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;">
+                <div style="font-size:11px;font-weight:700;color:#475569;margin-bottom:4px;">Or copy and paste this link in your browser:</div>
+                <div style="font-size:11px;line-height:1.5;word-break:break-all;color:#2563EB;">
+                  <a href="${safeUrl}" style="color:#2563EB;text-decoration:underline;">${safeUrl}</a>
+                </div>
+              </div>
+            </td>
+          </tr>
+
+          <tr>
+            <td style="padding:18px 32px;background-color:#F8FAFC;border-top:1px solid #F1F5F9;font-size:11px;line-height:1.5;color:#64748B;">
+              Sent by <strong style="color:#334155;">Invien</strong> &bull; Prancevia Private Limited, Nagpur, India<br />
+              Need help? Contact <a href="mailto:invien.office@gmail.com" style="color:#2563EB;text-decoration:none;">invien.office@gmail.com</a>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+}
+
+function buildResetPasswordEmailText({ email, resetUrl }) {
+  return [
+    "Reset your Invien password",
+    "",
+    `We received a request to reset the password for your Invien account (${email}).`,
+    "",
+    "Open this link to choose a new password (expires in 1 hour):",
+    resetUrl,
+    "",
+    "If you didn't request this, you can safely ignore this email.",
+    "",
+    "Thanks,",
+    "Invien Team (Prancevia Private Limited)",
+    "Support: invien.office@gmail.com",
+  ].join("\n");
 }
 
 function isPhoneMatch(inputRaw, storedRaw) {
@@ -242,6 +374,111 @@ function createAuthRouter() {
       return res.status(500).json({
         success: false,
         error: "Unable to complete mobile sign-in right now. Please try Email Address or try again.",
+      });
+    }
+  });
+
+  router.post("/forgot-password", async (req, res) => {
+    try {
+      const cleanEmail = String(req.body?.email || "").trim().toLowerCase();
+      if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+        return res.status(400).json({
+          success: false,
+          error: "Please enter a valid email address.",
+        });
+      }
+
+      const clientIp = getClientIp(req);
+      if (
+        !checkRateLimit(resetIpAttempts, clientIp, MAX_RESET_PER_IP) ||
+        !checkRateLimit(resetEmailAttempts, cleanEmail, MAX_RESET_PER_EMAIL)
+      ) {
+        return res.status(429).json({
+          success: false,
+          error: "Too many password reset requests. Please wait 15 minutes and try again.",
+        });
+      }
+
+      const smtp = getSmtpConfig();
+      if (!smtp.configured || !isFirebaseAdminConfigured()) {
+        return res.status(200).json({
+          success: true,
+          delivery: "firebase_fallback",
+        });
+      }
+
+      const adminAuth = getAdminAuth();
+      try {
+        await adminAuth.getUserByEmail(cleanEmail);
+      } catch (lookupErr) {
+        if (lookupErr.code === "auth/user-not-found") {
+          return res.status(404).json({
+            success: false,
+            error: "No Invien account found with this email address.",
+          });
+        }
+        throw lookupErr;
+      }
+
+      const siteBase = (
+        process.env.PUBLIC_SITE_URL || "https://invien.prancevia.com"
+      )
+        .trim()
+        .replace(/\/+$/, "");
+
+      const firebaseResetLink = await adminAuth.generatePasswordResetLink(
+        cleanEmail,
+        { url: `${siteBase}/login` }
+      );
+
+      let brandedResetUrl = firebaseResetLink;
+      try {
+        const parsed = new URL(firebaseResetLink);
+        const oobCode = parsed.searchParams.get("oobCode");
+        if (oobCode) {
+          brandedResetUrl = `${siteBase}/reset-password?oobCode=${encodeURIComponent(
+            oobCode
+          )}`;
+        }
+      } catch {
+        // Fallback to original generated link if URL parsing fails
+      }
+
+      const transporter = nodemailer.createTransport({
+        host: smtp.host,
+        port: smtp.port,
+        secure: smtp.secure,
+        auth: {
+          user: smtp.user,
+          pass: smtp.pass,
+        },
+      });
+
+      await transporter.sendMail({
+        from: smtp.from,
+        replyTo: smtp.replyTo,
+        to: cleanEmail,
+        subject: "Reset your Invien password",
+        text: buildResetPasswordEmailText({
+          email: cleanEmail,
+          resetUrl: brandedResetUrl,
+        }),
+        html: buildResetPasswordEmailHtml({
+          email: cleanEmail,
+          resetUrl: brandedResetUrl,
+          siteBase,
+        }),
+      });
+
+      return res.status(200).json({
+        success: true,
+        delivery: "smtp",
+      });
+    } catch (err) {
+      console.error("[AuthRoutes] forgot-password error:", err);
+      return res.status(500).json({
+        success: false,
+        error: "Unable to send password reset email right now. Please try again shortly.",
       });
     }
   });
