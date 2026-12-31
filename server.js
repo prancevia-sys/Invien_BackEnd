@@ -10,6 +10,7 @@ const {
 const { createR2Router } = require("./services/r2Routes");
 const { createAdminRouter } = require("./services/adminRoutes");
 const { createMcpRouter } = require("./services/mcpRoutes");
+const { createAuthRouter } = require("./services/authRoutes");
 
 const app = express();
 
@@ -210,6 +211,7 @@ app.get("/api/health", (req, res) => {
 app.use("/api/razorpay", createRazorpayRouter());
 app.use("/api/r2", createR2Router());
 app.use("/api/admin", createAdminRouter());
+app.use("/api/auth", createAuthRouter());
 app.use(["/api/mcp", "/mcp"], createMcpRouter());
 
 // ------------------ SPA Fallback & Real 404 Routing ------------------
